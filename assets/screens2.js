@@ -165,9 +165,11 @@
 
   function templateSheet(t) {
     var isNew = !t;
+    var ro = !M.can("write", "templates");
     t = t || {};
     UI.openSheet({
-      title: isNew ? "قالب جديد" : "تعديل قالب",
+      readOnly: ro,
+      title: ro ? "القالب" : (isNew ? "قالب جديد" : "تعديل قالب"),
       okLabel: isNew ? "أضف القالب" : "حفظ",
       fields: [
         { k: "name", label: "اسم القالب", type: "text", required: true, ph: "عرض سعر، متابعة…" },
@@ -337,11 +339,13 @@
 
   function pageSheet(p) {
     var isNew = !p;
+    var ro = !M.can("write", "pages");
     p = p || { active: true, platform: "فيسبوك" };
     UI.openSheet({
-      title: isNew ? "صفحة جديدة" : "تعديل صفحة",
+      readOnly: ro,
+      title: ro ? "بيانات الصفحة" : (isNew ? "صفحة جديدة" : "تعديل صفحة"),
       okLabel: isNew ? "أضف" : "حفظ",
-      note: "ده تخزين بيانات بس. مفيش ربط فعلي بفيسبوك ومفيش سحب أرقام.",
+      note: ro ? "عرض بس: إضافة الصفحات وتعديلها للمالك." : "ده تخزين بيانات بس. مفيش ربط فعلي بفيسبوك ومفيش سحب أرقام.",
       fields: [
         { k: "name", label: "اسم الصفحة", type: "text", required: true },
         { k: "url", label: "الرابط", type: "text", ph: "https://…" },

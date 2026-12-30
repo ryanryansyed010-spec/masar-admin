@@ -8,6 +8,7 @@
   var CFG = M.CFG, S = M.S, $ = M.$, $$ = M.$$, esc = M.esc;
 
   var TOK_KEY = "masar_admin_token";
+  var ROLE_KEY = "masar_admin_role";
 
   /* ---------- الشارات في التبويبات ---------- */
   function renderBadges() {
@@ -22,6 +23,23 @@
     el2.hidden = !d;
 
     if (UI2 && UI2.renderBadges2) { UI2.renderBadges2(); }
+  }
+
+  function applyRole() {
+    var role = S.role || "owner";
+    var chip = $("#roleChip");
+    chip.hidden = false;
+    chip.textContent = role === "staff" ? "موظف" : "مالك";
+    chip.className = "chip " + (role === "staff" ? "warn" : "accent");
+    $("#brandSub").textContent = role === "staff" ? "لوحة الموظف" : "لوحة الإدارة";
+    $$("#tabs a").forEach(function (a) {
+      a.hidden = !M.can("tab", a.getAttribute("data-tab"));
+    });
+    $("#homeMoney").hidden = !M.can("money");
+    $("#homeSub").textContent = M.can("money")
+      ? "٣ حاجات وبس: مين مستني ردّك، وإيه اللي لازم يتعمل، ومين عليه فلوس."
+      : "حاجتين وبس: مين مستني ردّك، وإيه اللي لازم يتعمل النهاردة.";
+    if (!M.can("tab", S.screen)) { M.go("home"); }
   }
 
   function renderScreen(screen) {
@@ -62,11 +80,17 @@
   function fabAction() {
     var s = S.screen;
     if (s === "home") { quickAdd(); return; }
-    if (s === "clients") { UI.clientSheet(null); return; }
+    if (s === "clients") { if (!M.can("write", "clients")) { M.toast("العملاء للعرض بس"); return; } UI.clientSheet(null); return; }
     if (s === "tasks") { UI.taskSheet(null); return; }
     if (s === "posts") { UI2.postSheet(null); return; }
-    if (s === "replies") { S.replySeg === "templates" ? UI2.templateSheet(null) : UI2.replySheet(null); return; }
-    if (s === "money") { UI2.moneySheet(null); return; }
+    if (s === "replies") {
+      if (S.replySeg === "templates") {
+        if (!M.can("write", "templates")) { M.toast("القوالب للمالك"); return; }
+        UI2.templateSheet(null);
+      } else { UI2.replySheet(null); }
+      return;
+    }
+    if (s === "money") { if (!M.can("money")) { return; } UI2.moneySheet(null); return; }
     if (s === "pages") { UI2.pageSheet(null); return; }
   }
 
@@ -77,9 +101,9 @@
       '<button class="btn btn-ghost" type="button" data-qa="task">مهمة</button>' +
       '<button class="btn btn-ghost" type="button" data-qa="client">عميل</button>' +
       '<button class="btn btn-ghost" type="button" data-qa="reply">رد معلق</button>' +
-      '<button class="btn btn-ghost" type="button" data-qa="money">حركة فلوس</button>' +
+      (M.can("money") ? '<button class="btn btn-ghost" type="button" data-qa="money">حركة فلوس</button>' : "") +
       '<button class="btn btn-ghost" type="button" data-qa="post">منشور</button>' +
-      '<button class="btn btn-ghost" type="button" data-qa="page">صفحة</button>' +
+      (M.can("tab", "pages") ? '<button class="btn btn-ghost" type="button" data-qa="page">صفحة</button>' : "") +
       "</div>";
     $("#sheetBox").innerHTML = html;
     $("#sheet").hidden = false;
@@ -176,27 +200,37 @@
     });
   }
 
-  /* ---------- البوابة ---------- */
+  /* ---------- البوابة: بابين ---------- */
+  var DOORS = {
+    owner: { pw: "#pwOwner", btn: "#btnOwner", err: "#errOwner", label: "المالك" },
+    staff: { pw: "#pwStaff", btn: "#btnStaff", err: "#errStaff", label: "الموظف" }
+  };
+  var DEMO_STAFF_CODE = "1001";
+
   function showGate() {
     $("#app").hidden = true;
     $("#gate").hidden = false;
     var live = M.apiOn();
-    // شاشة القفل ظاهرة في الحالتين. في الوضع التجريبي الباسورد لسه مش متفعّل.
-    $("#gatePwWrap").hidden = false;
-    $("#gateDemoWrap").hidden = live;
-    $("#gateErr").textContent = "";
-    $("#gateErr2").textContent = "";
-    var pwNote = $("#gatePwNote");
-    pwNote.hidden = live;
-    pwNote.textContent = live ? "" : "الباسورد بيتفعّل بعد ربط جوجل.";
+    Object.keys(DOORS).forEach(function (k) {
+      var d = DOORS[k];
+      $(d.pw).value = "";
+      $(d.pw).disabled = false;
+      $(d.err).textContent = "";
+    });
+    // في الوضع التجريبي: باب المالك بيدخل مباشرة، وباب الموظف بكود ١٠٠١
+    $("#pwOwner").disabled = !live;
+    $("#pwOwner").placeholder = live ? "باسورد المالك" : "لسه بيتفعّل بعد الربط";
+    $("#hintStaff").hidden = live;
+    $("#pwStaff").placeholder = live ? "باسورد الموظف" : "كود الموظف التجريبي";
     $("#gateNote").textContent = live
-      ? "الباسورد بيتأكد جوه جوجل سكريبت مش في الصفحة. مفيش أي بيانات بتوصل قبل الدخول."
-      : "اللوحة لسه مش مربوطة بجوجل شيت، فهتفتح على بيانات تجريبية. أول ما الشيت يتوصل، الدخول هيبقى بباسورد المالك.";
+      ? "الباسورد بيتأكد جوه جوجل سكريبت مش في الصفحة، ومفيش أي بيانات بتوصل قبل الدخول."
+      : "اللوحة لسه مش مربوطة بجوجل شيت، فالبابين بيفتحوا على بيانات تجريبية. أول ما الشيت يتوصل، كل باب هيبقى له باسورده.";
   }
 
   function lockOut() {
-    try { sessionStorage.removeItem(TOK_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(TOK_KEY); sessionStorage.removeItem(ROLE_KEY); } catch (e) {}
     S.token = "";
+    S.role = "";
     showGate();
   }
 
@@ -205,7 +239,8 @@
     $("#app").hidden = false;
     $("#demoFlag").hidden = !S.demo;
     $("#brandName").textContent = CFG.brand || "مسار";
-    document.title = (CFG.brand || "مسار") + " — " + (CFG.sub || "لوحة الإدارة");
+    applyRole();
+    document.title = (CFG.brand || "مسار") + " · " + (CFG.sub || "لوحة الإدارة");
     if (S.demo && !$("#demoResetBtn")) {
       var b = document.createElement("button");
       b.type = "button";
@@ -224,59 +259,81 @@
     M.routeFromHash();
   }
 
-  function startDemo() {
+  function startDemo(role) {
     S.demo = true;
     S.token = "";
+    S.role = role === "staff" ? "staff" : "owner";
     M.loadAll().then(function () { enterApp(); });
   }
 
-  function tryLogin() {
+  function doorLogin(role) {
+    var d = DOORS[role];
+
+    // الوضع التجريبي: المالك بيدخل مباشرة، والموظف بكود ١٠٠١
     if (!M.apiOn()) {
-      M.toast("الباسورد بيتفعّل بعد ربط جوجل");
+      if (role === "owner") { startDemo("owner"); return; }
+      var code = String($(d.pw).value || "").trim();
+      if (code === DEMO_STAFF_CODE) { startDemo("staff"); return; }
+      $(d.err).textContent = code ? "الكود غلط. الكود التجريبي 1001." : "اكتب كود الموظف التجريبي 1001.";
       return;
     }
-    var pw = String($("#gatePw").value || "");
-    if (!pw) { $("#gateErr").textContent = "اكتب الباسورد الأول."; return; }
-    $("#gateErr").textContent = "بنتأكد…";
-    $("#gateBtn").disabled = true;
+
+    var pw = String($(d.pw).value || "");
+    if (!pw) { $(d.err).textContent = "اكتب الباسورد الأول."; return; }
+    $(d.err).textContent = "بنتأكد…";
+    $(d.btn).disabled = true;
     M.apiLogin(pw).then(function (res) {
-      $("#gateBtn").disabled = false;
-      if (!res) {
-        $("#gateErr").textContent = "الخدمة مش رادة دلوقتي. جرّب تاني بعد شوية.";
-        return;
-      }
+      $(d.btn).disabled = false;
+      if (!res) { $(d.err).textContent = "الخدمة مش رادة دلوقتي. جرّب تاني بعد شوية."; return; }
       if (!res.ok) {
         if (res.error === "locked") {
-          $("#gateErr").textContent = "محاولات كتير غلط. استنى " + (res.retry || 15) + " دقيقة وجرّب تاني.";
+          $(d.err).textContent = "محاولات كتير غلط. استنى " + (res.retry || 15) + " دقيقة وجرّب تاني.";
         } else if (res.error === "wrong") {
-          $("#gateErr").textContent = "الباسورد غلط.";
+          $(d.err).textContent = "الباسورد غلط.";
         } else if (res.error === "setup") {
-          $("#gateErr").textContent = "السكربت لسه مش متظبط: " + (res.message || "حدّد باسورد المالك من Apps Script.");
+          $(d.err).textContent = "السكربت لسه مش متظبط: " + (res.message || "حدّد الباسورد من Apps Script.");
         } else {
-          $("#gateErr").textContent = "مش قادرين ندخّلك دلوقتي. جرّب تاني.";
+          $(d.err).textContent = "مش قادرين ندخّلك دلوقتي. جرّب تاني.";
         }
         return;
       }
+      var got = res.role === "staff" ? "staff" : "owner";
+      if (got !== role) {
+        $(d.err).textContent = role === "owner"
+          ? "ده باسورد موظف. ادخل من باب الموظفين."
+          : "ده باسورد المالك. ادخل من باب المالك.";
+        return;
+      }
       S.token = res.token || "";
-      try { sessionStorage.setItem(TOK_KEY, S.token); } catch (e) {}
+      S.role = got;
+      try {
+        sessionStorage.setItem(TOK_KEY, S.token);
+        sessionStorage.setItem(ROLE_KEY, S.role);
+      } catch (e) {}
       S.demo = false;
       M.loadAll().then(function () { enterApp(); }).catch(function () {
-        $("#gateErr").textContent = "دخلت، بس البيانات مش راضية تنزل. جرّب تحديث.";
+        $(d.err).textContent = "دخلت، بس البيانات مش راضية تنزل. جرّب تحديث.";
       });
     });
   }
 
   function init() {
     wire();
+    Object.keys(DOORS).forEach(function (k) {
+      var d = DOORS[k];
+      $(d.btn).addEventListener("click", function () { doorLogin(k); });
+      $(d.pw).addEventListener("keydown", function (e) { if (e.key === "Enter") { doorLogin(k); } });
+    });
+
     if (!M.apiOn()) {
       showGate();
-      $("#gateDemoBtn").addEventListener("click", startDemo);
-      $("#gateBtn").addEventListener("click", tryLogin);
-      $("#gatePw").addEventListener("keydown", function (e) { if (e.key === "Enter") { tryLogin(); } });
       return;
     }
     var saved = "";
-    try { saved = sessionStorage.getItem(TOK_KEY) || ""; } catch (e) {}
+    try {
+      saved = sessionStorage.getItem(TOK_KEY) || "";
+      S.role = sessionStorage.getItem(ROLE_KEY) || "owner";
+    } catch (e) {}
     if (saved) {
       S.token = saved;
       S.demo = false;
@@ -284,8 +341,6 @@
     } else {
       showGate();
     }
-    $("#gateBtn").addEventListener("click", tryLogin);
-    $("#gatePw").addEventListener("keydown", function (e) { if (e.key === "Enter") { tryLogin(); } });
   }
 
   if (document.readyState === "loading") {

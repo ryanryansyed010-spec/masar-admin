@@ -2,7 +2,8 @@
  * مسار — لوحة الإدارة (الخلفية)
  * ------------------------------------------------------------
  * ده الكود اللي بيتلزق في Apps Script المرتبط بشيت مسار الخاص.
- * - الباسورد بيتأكد هنا، مش في الصفحة.
+ * - الباسورد بيتأكد هنا، مش في الصفحة. فيه دورين: مالك (كل حاجة) وموظف
+ *   (مهام ومنشورات وردود، وعملاء للقراءة، من غير فلوس ولا تقارير).
  * - الصفحة بتاخد توكن بعد الدخول، ومفيش أي بيانات بتوصل قبل التوكن.
  * - الشيت يفضل خاص على حسابك، والسكربت هو اللي بيقرا ويكتب فيه.
  * - مفيش باسورد ولا مفتاح مكتوب في الملف ده: الباسورد بيتخزن هاش بس
@@ -76,11 +77,30 @@ var TABLES = {
 
 var ID_HEAD = "ID";
 var P_PASS = "OWNER_PASS_HASH";
+var P_PASS_STAFF = "STAFF_PASS_HASH";
 var P_LOCK = "LOCK_UNTIL";
 var P_SHEET = "SPREADSHEET_ID";
 var TOKEN_HOURS = 6;
 var MAX_TRIES = 6;
 var LOCK_MINUTES = 15;
+
+/**
+ * الصلاحيات: المالك كل حاجة، الموظف مهام ومنشورات وردود (وكتابة فيها)،
+ * وعملاء وقوالب للقراءة بس. الفلوس والصفحات والتقارير للمالك وحده.
+ * ده بيتطبق هنا في السيرفر، مش في الصفحة بس.
+ */
+var PERM = {
+  owner: {
+    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
+    write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
+    del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"]
+  },
+  staff: {
+    read: ["clients", "tasks", "posts", "replies", "templates", "pages"],
+    write: ["tasks", "posts", "replies"],
+    del: ["tasks", "posts", "replies"]
+  }
+};
 
 /* ================== الدخول ================== */
 function doGet(e) { return handle_(e); }
@@ -93,18 +113,23 @@ function handle_(e) {
   try {
     if (action === "login") {
       out = login_(String(p.pw || ""));
-    } else if (action === "data") {
-      out = guard_(p.token) || { ok: true, rows: readAll_() };
-    } else if (action === "save") {
-      out = guard_(p.token) || save_(String(p.tab || ""), String(p.id || ""), String(p.data || "{}"));
-    } else if (action === "del") {
-      out = guard_(p.token) || del_(String(p.tab || ""), String(p.id || ""));
-    } else if (action === "logout") {
-      out = guard_(p.token) || logout_(p.token);
     } else if (action === "ping") {
-      out = { ok: true, version: 1 };
+      out = { ok: true, version: 2 };
     } else {
-      out = { ok: false, error: "action" };
+      var g = guard_(p.token);
+      if (g.error) {
+        out = g;
+      } else if (action === "data") {
+        out = { ok: true, role: g.role, rows: readAll_(g.role) };
+      } else if (action === "save") {
+        out = save_(g.role, String(p.tab || ""), String(p.id || ""), String(p.data || "{}"));
+      } else if (action === "del") {
+        out = del_(g.role, String(p.tab || ""), String(p.id || ""));
+      } else if (action === "logout") {
+        out = logout_(p.token);
+      } else {
+        out = { ok: false, error: "action" };
+      }
     }
   } catch (err) {
     out = { ok: false, error: "server", message: String(err && err.message ? err.message : err) };
@@ -128,14 +153,19 @@ function login_(pw) {
     return { ok: false, error: "locked", retry: Math.ceil((lockUntil - Date.now()) / 60000) };
   }
 
-  var saved = String(props.getProperty(P_PASS) || "");
-  if (!saved) {
+  var ownerHash = String(props.getProperty(P_PASS) || "");
+  var staffHash = String(props.getProperty(P_PASS_STAFF) || "");
+  if (!ownerHash && !staffHash) {
     return { ok: false, error: "setup", message: "لسه مفيش باسورد متسجل. شغّل setOwnerPassword من Apps Script." };
   }
   if (!pw) { return { ok: false, error: "wrong" }; }
 
   var got = sha256_(pw);
-  if (got !== saved) {
+  var role = "";
+  if (ownerHash && got === ownerHash) { role = "owner"; }
+  else if (staffHash && got === staffHash) { role = "staff"; }
+
+  if (!role) {
     var cache = CacheService.getScriptCache();
     var fails = Number(cache.get("fails") || 0) + 1;
     if (fails >= MAX_TRIES) {
@@ -150,16 +180,16 @@ function login_(pw) {
   CacheService.getScriptCache().remove("fails");
   props.deleteProperty(P_LOCK);
   var token = makeToken_();
-  CacheService.getScriptCache().put("tok:" + token, "1", TOKEN_HOURS * 3600);
-  return { ok: true, token: token, hours: TOKEN_HOURS };
+  CacheService.getScriptCache().put("tok:" + token, role, TOKEN_HOURS * 3600);
+  return { ok: true, token: token, role: role, hours: TOKEN_HOURS };
 }
 
 function guard_(token) {
   var t = String(token || "");
   if (!t) { return { ok: false, error: "auth" }; }
-  var v = CacheService.getScriptCache().get("tok:" + t);
-  if (!v) { return { ok: false, error: "auth" }; }
-  return null;
+  var role = CacheService.getScriptCache().get("tok:" + t);
+  if (!role || !PERM[role]) { return { ok: false, error: "auth" }; }
+  return { role: role };
 }
 
 function logout_(token) {
@@ -195,10 +225,11 @@ function sheetOf_(key) {
   return sh;
 }
 
-function readAll_() {
+function readAll_(role) {
+  var allowed = (PERM[role] && PERM[role].read) || [];
   var out = {};
   Object.keys(TABLES).forEach(function (key) {
-    out[key] = readTable_(key);
+    out[key] = allowed.indexOf(key) === -1 ? [] : readTable_(key);
   });
   return out;
 }
@@ -227,8 +258,11 @@ function readTable_(key) {
 }
 
 /* ================== كتابة ================== */
-function save_(tab, id, dataJson) {
+function save_(role, tab, id, dataJson) {
   if (!TABLES[tab]) { return { ok: false, error: "tab" }; }
+  if (!PERM[role] || PERM[role].write.indexOf(tab) === -1) {
+    return { ok: false, error: "forbidden" };
+  }
   var conf = TABLES[tab];
   var data;
   try { data = JSON.parse(dataJson || "{}"); } catch (e) { return { ok: false, error: "json" }; }
@@ -261,8 +295,11 @@ function save_(tab, id, dataJson) {
   return { ok: true, id: newId };
 }
 
-function del_(tab, id) {
+function del_(role, tab, id) {
   if (!TABLES[tab]) { return { ok: false, error: "tab" }; }
+  if (!PERM[role] || PERM[role].del.indexOf(tab) === -1) {
+    return { ok: false, error: "forbidden" };
+  }
   var conf = TABLES[tab];
   var sh = sheetOf_(tab);
   if (!sh) { return { ok: false, error: "sheet" }; }
@@ -338,6 +375,7 @@ function onOpen() {
   ui.createMenu("مسار")
     .addItem("تجهيز الشيت (٧ تبويبات)", "setup")
     .addItem("تغيير باسورد المالك", "promptPassword")
+    .addItem("تحديد باسورد الموظف", "promptStaffPassword")
     .addToUi();
 }
 
@@ -362,4 +400,32 @@ function promptPassword() {
  */
 function setOwnerPassword() {
   promptPassword();
+}
+
+/**
+ * باسورد الموظف: بيدخل المهام والمنشورات والردود، ويشوف العملاء للقراءة.
+ * مفيش فلوس ولا تقارير ولا إعدادات، لا في الواجهة ولا من السيرفر.
+ * سيب الباسورد فاضي لو عايز تقفل دخول الموظفين.
+ */
+function promptStaffPassword() {
+  var ui = SpreadsheetApp.getUi();
+  var res = ui.prompt("باسورد الموظف", "اكتب باسورد الموظف (٨ حروف على الأقل)، أو سيب الخانة فاضية وتقفل دخول الموظفين:", ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) { return; }
+  var pw = String(res.getResponseText() || "");
+  var props = PropertiesService.getScriptProperties();
+  if (!pw) {
+    props.deleteProperty(P_PASS_STAFF);
+    ui.alert("تم", "دخول الموظفين اتقفل.", ui.ButtonSet.OK);
+    return;
+  }
+  if (pw.length < 8) {
+    ui.alert("الباسورد قصير", "خليه ٨ حروف على الأقل.", ui.ButtonSet.OK);
+    return;
+  }
+  props.setProperty(P_PASS_STAFF, sha256_(pw));
+  ui.alert("تم", "باسورد الموظف اتسجل (هاش بس، من غير نسخة في الشيت).", ui.ButtonSet.OK);
+}
+
+function setStaffPassword() {
+  promptStaffPassword();
 }

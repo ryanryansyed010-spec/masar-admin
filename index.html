@@ -8,30 +8,49 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta name="description" content="لوحة إدارة مسار: عملاء، مهام، منشورات، ردود، فلوس.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c0552b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261231c">
+<link rel="stylesheet" href="assets/styles.css?v=20261231h">
 </head>
 <body>
 
-<!-- ============ بوابة الدخول ============ -->
+<!-- ============ بوابة الدخول: بابين ============ -->
 <div class="gate" id="gate" hidden>
-  <div class="gate-box">
-    <div class="gate-mark">م</div>
-    <h1 id="gateTitle">لوحة إدارة مسار</h1>
-    <p id="gateSub">اكتب باسورد المالك عشان تدخل.</p>
-
-    <div id="gatePwWrap">
-      <input id="gatePw" type="password" inputmode="text" placeholder="باسورد المالك" autocomplete="off" spellcheck="false" autocapitalize="off">
-      <button class="btn btn-primary" type="button" id="gateBtn">دخول</button>
-      <div class="hint" id="gatePwNote" hidden style="font-size:11px;color:#8c7d6d;line-height:1.8;margin-top:6px"></div>
-      <div class="err" id="gateErr"></div>
+  <div class="gate-wrap">
+    <div class="gate-head">
+      <div class="gate-mark">م</div>
+      <h1>لوحة إدارة مسار</h1>
+      <p>اختار بابك واكتب باسوردك.</p>
     </div>
 
-    <div id="gateDemoWrap" hidden>
-      <button class="btn btn-dark" type="button" id="gateDemoBtn">دخول العرض التجريبي</button>
-      <div class="err" id="gateErr2"></div>
+    <div class="doors">
+      <section class="door door-owner" id="doorOwner">
+        <div class="door-top">
+          <span class="door-ico">م</span>
+          <div>
+            <h2>باب المالك</h2>
+            <p>كل حاجة: العملاء والفلوس والتقارير والإعدادات.</p>
+          </div>
+        </div>
+        <input id="pwOwner" type="password" placeholder="باسورد المالك" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <button class="btn door-btn" type="button" id="btnOwner">دخول المالك</button>
+        <div class="err" id="errOwner"></div>
+      </section>
+
+      <section class="door door-staff" id="doorStaff">
+        <div class="door-top">
+          <span class="door-ico">و</span>
+          <div>
+            <h2>باب الموظفين</h2>
+            <p>العملاء والمهام والمنشورات والردود والصفحات.</p>
+          </div>
+        </div>
+        <input id="pwStaff" type="password" inputmode="numeric" placeholder="باسورد الموظف" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <div class="door-hint" id="hintStaff" hidden>كود الموظف التجريبي: <b>1001</b></div>
+        <button class="btn door-btn" type="button" id="btnStaff">دخول الموظف</button>
+        <div class="err" id="errStaff"></div>
+      </section>
     </div>
 
-    <div class="demo-note" id="gateNote"></div>
+    <p class="gate-foot" id="gateNote"></p>
   </div>
 </div>
 
@@ -41,7 +60,8 @@
     <div class="hdr-in">
       <div class="brand">
         <span class="mark">م</span>
-        <span class="brand-txt"><strong id="brandName">مسار</strong><small>لوحة الإدارة</small></span>
+        <span class="brand-txt"><strong id="brandName">مسار</strong><small id="brandSub">لوحة الإدارة</small></span>
+        <span class="chip accent" id="roleChip" hidden></span>
       </div>
       <button class="icon-btn" id="refreshBtn" type="button" aria-label="تحديث" title="تحديث">↻</button>
     </div>
@@ -63,7 +83,7 @@
     <!-- ===== النهاردة ===== -->
     <section class="screen" data-screen="home" hidden>
       <h1 class="h1">أعمل إيه النهاردة</h1>
-      <p class="sub">٣ حاجات وبس: مين مستني ردّك، وإيه اللي لازم يتعمل، ومين عليه فلوس.</p>
+      <p class="sub" id="homeSub">٣ حاجات وبس: مين مستني ردّك، وإيه اللي لازم يتعمل، ومين عليه فلوس.</p>
 
       <div class="block" id="homeReplies">
         <div class="block-h">
@@ -186,10 +206,10 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="assets/config.js?v=20261231c"></script>
-<script src="assets/app.js?v=20261231c"></script>
-<script src="assets/screens.js?v=20261231c"></script>
-<script src="assets/screens2.js?v=20261231c"></script>
-<script src="assets/boot.js?v=20261231c"></script>
+<script src="assets/config.js?v=20261231h"></script>
+<script src="assets/app.js?v=20261231h"></script>
+<script src="assets/screens.js?v=20261231h"></script>
+<script src="assets/screens2.js?v=20261231h"></script>
+<script src="assets/boot.js?v=20261231h"></script>
 </body>
 </html>

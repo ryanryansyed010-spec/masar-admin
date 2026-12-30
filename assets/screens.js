@@ -52,19 +52,26 @@
     if (opt.note) { html += '<p class="tiny" style="margin:-6px 0 12px">' + esc(opt.note) + "</p>"; }
     html += '<form id="sheetForm" autocomplete="off">';
     html += opt.fields.map(function (f) { return fieldHTML(f, values[f.k]); }).join("");
-    html += '<div class="sheet-actions"><button class="btn btn-primary" type="submit" id="sheetOk">' + esc(opt.okLabel || "حفظ") +
-      '</button><button class="btn btn-ghost" type="button" id="sheetCancel">إلغاء</button></div></form>';
-    if (opt.onDelete) {
+    if (opt.readOnly) {
+      html += '<div class="sheet-actions"><button class="btn btn-ghost btn-block" type="button" id="sheetCancel">قفل</button></div></form>';
+    } else {
+      html += '<div class="sheet-actions"><button class="btn btn-primary" type="submit" id="sheetOk">' + esc(opt.okLabel || "حفظ") +
+        '</button><button class="btn btn-ghost" type="button" id="sheetCancel">إلغاء</button></div></form>';
+    }
+    if (opt.onDelete && !opt.readOnly) {
       html += '<div class="danger-line"><span class="tiny">مش محتاجه؟</span><button type="button" id="sheetDel">امسح</button></div>';
     }
     $("#sheetBox").innerHTML = html;
     $("#sheet").hidden = false;
+    if (opt.readOnly) {
+      $$("#sheetForm input, #sheetForm select, #sheetForm textarea").forEach(function (el) { el.disabled = true; });
+    }
     $("#sheetX").addEventListener("click", closeSheet);
     $("#sheetCancel").addEventListener("click", closeSheet);
     $("#sheet").addEventListener("click", function (e) {
       if (e.target && e.target.id === "sheet") { closeSheet(); }
     });
-    if (opt.onDelete) {
+    if (opt.onDelete && !opt.readOnly) {
       $("#sheetDel").addEventListener("click", function () {
         if (confirm("متأكد تمسحه؟")) { opt.onDelete(); }
       });
@@ -89,10 +96,12 @@
       }
       opt.onSave(data);
     };
-    $("#sheetForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (sheetSave) { sheetSave(); }
-    });
+    if (!opt.readOnly) {
+      $("#sheetForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (sheetSave) { sheetSave(); }
+      });
+    }
   }
 
   function copyText(txt) {
@@ -173,6 +182,11 @@
         }).join("")
       : '<div class="empty"><b>مفيش مهام النهاردة</b>يومك فاضي، استغله في حاجة جديدة.</div>';
 
+    if (!M.can("money")) {
+      $("#homeMoney").hidden = true;
+      return;
+    }
+    $("#homeMoney").hidden = false;
     var debt = M.sortBy(M.clientsWithDebt(), "lastContact", "asc");
     $("#hmCount").textContent = debt.length ? M.arNum(debt.length) + " عميل" : "مفيش";
     $("#hmCount").className = "count" + (debt.length ? "" : " zero");
@@ -229,9 +243,11 @@
 
   function clientSheet(c) {
     var isNew = !c;
+    var ro = !M.can("write", "clients");
     c = c || { status: "اتكلمت", price: 0, paid: 0, lastContact: M.todayISO() };
     openSheet({
-      title: isNew ? "عميل جديد" : "تعديل عميل",
+      readOnly: ro,
+      title: ro ? "بيانات العميل" : (isNew ? "عميل جديد" : "تعديل عميل"),
       okLabel: isNew ? "أضف العميل" : "حفظ",
       fields: [
         { k: "name", label: "الاسم", type: "text", required: true, ph: "اسم العميل أو النشاط" },
@@ -243,7 +259,7 @@
         { k: "lastContact", label: "آخر تواصل", type: "date", hint: "لو عدّى ٣ أيام بيبقى أحمر في القايمة." }
       ],
       values: c,
-      note: "الباقي بيتحسب لوحده: السعر ناقص المدفوع.",
+      note: ro ? "عرض بس: تعديل بيانات العملاء للمالك." : "الباقي بيتحسب لوحده: السعر ناقص المدفوع.",
       onSave: function (d) {
         d.balance = Math.max(0, num(d.price) - num(d.paid));
         addOrUpdate("clients", isNew ? "" : c.id, d, isNew ? "العميل اتضاف" : "اتحفظ");

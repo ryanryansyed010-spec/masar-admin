@@ -21,9 +21,36 @@
   var TABLES = Object.keys(SCHEMA);
   var STATUSES = ["اتكلمت", "مهتم", "دفع مقدم", "بينفذ", "اتسلم", "مدفوعش"];
 
+  /**
+   * نفس الصلاحيات اللي في Apps Script.
+   * دي عشان نخفي اللي مالوش لازمة في الواجهة. الرفض الحقيقي بيحصل في السيرفر:
+   * لو موظف طلب الفلوس من غير ما يعدي على الواجهة، السيرفر مش بيرجّعها أصلاً.
+   */
+  var PERMS = {
+    owner: {
+      tabs: ["home", "clients", "tasks", "posts", "replies", "money", "reports", "pages"],
+      write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
+      money: true
+    },
+    staff: {
+      tabs: ["home", "clients", "tasks", "posts", "replies", "pages"],
+      write: ["tasks", "posts", "replies"],
+      money: false
+    }
+  };
+  function perms(role) { return PERMS[role] || PERMS.owner; }
+  function can(what, tab) {
+    var p = perms(S.role || "owner");
+    if (what === "tab") { return p.tabs.indexOf(tab) !== -1; }
+    if (what === "money") { return !!p.money; }
+    if (what === "write") { return !tab || p.write.indexOf(tab) !== -1; }
+    return true;
+  }
+
   /* ---------- الحالة ---------- */
   var S = {
     token: "",
+    role: "",
     demo: false,
     rows: {},
     screen: "home",
@@ -271,6 +298,7 @@
         if (res && res.error === "auth") { lockOut(); }
         throw new Error((res && res.error) || "net");
       }
+      if (res.role) { S.role = res.role; }
       S.rows = res.rows || {};
       TABLES.forEach(function (k) { if (!Array.isArray(S.rows[k])) { S.rows[k] = []; } });
       return true;
@@ -319,7 +347,7 @@
     replies: "رد", money: "حركة", reports: "", pages: "صفحة"
   };
   function go(screen) {
-    if (screen === "reports") { screen = "reports"; }
+    if (!can("tab", screen)) { screen = "home"; }
     S.screen = screen;
     $$(".screen").forEach(function (el) {
       el.hidden = el.getAttribute("data-screen") !== screen;
@@ -353,6 +381,7 @@
     openTasks: openTasks, todayTasks: todayTasks, pendingReplies: pendingReplies,
     monthKey: monthKey, thisMonth: thisMonth, monthRows: monthRows, moneyIn: moneyIn, moneyOut: moneyOut,
     apiOn: apiOn, apiLogin: apiLogin, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,
+    PERMS: PERMS, can: can, perms: perms,
     demoReset: demoReset, go: go, routeFromHash: routeFromHash
   };
 })();
