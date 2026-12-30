@@ -50,11 +50,14 @@
       ? dayPosts.map(postCard).join("")
       : '<div class="empty"><b>مفيش منشورات في اليوم ده</b>دوس «＋ منشور» وتضيف واحد.</div>';
 
-    var monthPosts = M.arr("posts").filter(function (x) { return M.monthKey(x.date) === p.key; });
+    var monthPosts = M.arr("posts").filter(function (x) {
+      return M.monthKey(x.date) === p.key && String(x.date || "").slice(0, 10) !== S.calSel;
+    });
     monthPosts = M.sortBy(monthPosts, "date", "desc");
+    $("#monthHead").textContent = monthPosts.length ? "باقي منشورات الشهر" : "منشورات الشهر";
     $("#monthList").innerHTML = monthPosts.length
       ? monthPosts.map(postCard).join("")
-      : '<div class="empty">مفيش منشورات الشهر ده.</div>';
+      : '<div class="empty">مفيش منشورات تانية في الشهر ده.</div>';
   }
 
   function postCard(p) {

@@ -146,7 +146,7 @@
   function renderHome() {
     var pend = M.pendingReplies();
     var pendSorted = M.sortBy(pend, "date", "asc");
-    $("#hrCount").textContent = pend.length;
+    $("#hrCount").textContent = pend.length ? M.arNum(pend.length) + " رد" : "مفيش";
     $("#hrCount").className = "count" + (pend.length ? "" : " zero");
     $("#hrBody").innerHTML = pend.length
       ? pendSorted.slice(0, 3).map(function (r) {
@@ -160,7 +160,7 @@
 
     var tt = M.todayTasks();
     var ttSorted = M.sortBy(tt, "due", "asc");
-    $("#htCount").textContent = tt.length;
+    $("#htCount").textContent = tt.length ? M.arNum(tt.length) + " مهمة" : "مفيش";
     $("#htCount").className = "count" + (tt.length ? "" : " zero");
     $("#htBody").innerHTML = tt.length
       ? ttSorted.slice(0, 4).map(function (t) {
@@ -174,7 +174,7 @@
       : '<div class="empty"><b>مفيش مهام النهاردة</b>يومك فاضي، استغله في حاجة جديدة.</div>';
 
     var debt = M.sortBy(M.clientsWithDebt(), "lastContact", "asc");
-    $("#hmCount").textContent = debt.length;
+    $("#hmCount").textContent = debt.length ? M.arNum(debt.length) + " عميل" : "مفيش";
     $("#hmCount").className = "count" + (debt.length ? "" : " zero");
     $("#hmBody").innerHTML = debt.length
       ? debt.slice(0, 3).map(function (c) {
