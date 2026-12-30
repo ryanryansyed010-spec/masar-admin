@@ -112,7 +112,7 @@
     if (n === 1) { return "امبارح"; }
     if (n === -1) { return "بكرة"; }
     var a = Math.abs(n);
-    var word = (a === 2) ? "يومين" : (a <= 10 ? a + " أيام" : a + " يوم");
+    var word = (a === 2) ? "يومين" : (a <= 10 ? arNum(a) + " أيام" : arNum(a) + " يوم");
     return n > 1 ? "من " + word : "بعد " + word;
   }
   function isTrue(v) {

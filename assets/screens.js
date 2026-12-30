@@ -216,6 +216,20 @@
     return true;
   }
 
+  // حالة السداد: المالك بيشوف المبلغ، والموظف بيشوف الحالة بس من غير أي رقم
+  function payChip(c) {
+    var bal = M.balanceOf(c);
+    if (!M.can("money")) {
+      if (bal <= 0) { return '<span class="chip ok">مسدد</span>'; }
+      return Number(c.paid) > 0
+        ? '<span class="chip warn">دفع مقدم</span>'
+        : '<span class="chip bad">عليه باقي</span>';
+    }
+    return bal > 0
+      ? '<span class="amount out">' + esc(money(bal)) + "</span>"
+      : '<span class="chip ok">مسدد</span>';
+  }
+
   function renderClients() {
     var list = M.sortBy(M.arr("clients").filter(clientMatches), "lastContact", "asc");
     if (!list.length) {
@@ -236,7 +250,7 @@
         "</div>" +
         '<div class="row-end">' +
         '<span class="chip ' + statusCls + '">' + esc(c.status || "بدون حالة") + "</span>" +
-        (bal > 0 ? '<span class="amount out">' + esc(money(bal)) + "</span>" : '<span class="chip ok">مسدد</span>') +
+        payChip(c) +
         "</div></div></div>";
     }).join("");
   }
@@ -249,7 +263,13 @@
       readOnly: ro,
       title: ro ? "بيانات العميل" : (isNew ? "عميل جديد" : "تعديل عميل"),
       okLabel: isNew ? "أضف العميل" : "حفظ",
-      fields: [
+      fields: ro ? [
+        { k: "name", label: "الاسم", type: "text" },
+        { k: "activity", label: "النشاط", type: "text" },
+        { k: "phone", label: "الرقم", type: "tel" },
+        { k: "status", label: "الحالة", type: "select", options: M.STATUSES },
+        { k: "lastContact", label: "آخر تواصل", type: "date", hint: "لو عدّى ٣ أيام بيبقى أحمر في القايمة." }
+      ] : [
         { k: "name", label: "الاسم", type: "text", required: true, ph: "اسم العميل أو النشاط" },
         { k: "activity", label: "النشاط", type: "text", ph: "مكتبة، عيادة، كافيه…" },
         { k: "phone", label: "الرقم", type: "tel", ph: "01xxxxxxxxx" },
