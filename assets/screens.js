@@ -5,7 +5,8 @@
 (function () {
   "use strict";
   var M = window.MASAR;
-  var CFG = M.CFG, S = M.S, $ = M.$, $$ = M.$$, esc = M.esc, money = M.money, num = M.num;
+  var CFG = M.CFG, S = M.S, $ = M.$, $$ = M.$$, esc = M.esc, money2 = M.money, num = M.num;
+  var money = money2;
 
   /* ---------- شيت الإدخال ---------- */
   var sheetSave = null, sheetDelete = null;
@@ -217,17 +218,10 @@
   }
 
   // حالة السداد: المالك بيشوف المبلغ، والموظف بيشوف الحالة بس من غير أي رقم
-  function payChip(c) {
+  function payState(c) {
     var bal = M.balanceOf(c);
-    if (!M.can("money")) {
-      if (bal <= 0) { return '<span class="chip ok">مسدد</span>'; }
-      return Number(c.paid) > 0
-        ? '<span class="chip warn">دفع مقدم</span>'
-        : '<span class="chip bad">عليه باقي</span>';
-    }
-    return bal > 0
-      ? '<span class="amount out">' + esc(money(bal)) + "</span>"
-      : '<span class="chip ok">مسدد</span>';
+    if (bal <= 0) { return { text: "مسدد", cls: "ok" }; }
+    return Number(c.paid) > 0 ? { text: "دفع مقدم", cls: "warn" } : { text: "عليه باقي", cls: "bad" };
   }
 
   function renderClients() {
@@ -236,22 +230,28 @@
       $("#clientsList").innerHTML = '<div class="empty"><b>مفيش عملاء هنا</b>دوس «＋ عميل» وتضيف أول عميل.</div>';
       return;
     }
+    var showMoney = M.can("money");
     $("#clientsList").innerHTML = list.map(function (c) {
       var stale = M.isStale(c);
       var bal = M.balanceOf(c);
+      var st = payState(c);
       var statusCls = bal > 0 ? "bad" : (String(c.status) === "اتسلم" ? "ok" : "accent");
+      var first = showMoney
+        ? esc(c.activity || "")
+        : (esc(c.status || "") + (c.activity ? " · " + esc(c.activity) : ""));
+      var end = showMoney
+        ? '<span class="chip ' + statusCls + '">' + esc(c.status || "بدون حالة") + "</span>" +
+          (bal > 0 ? '<span class="amount out">' + esc(money2(bal)) + "</span>" : '<span class="chip ok">مسدد</span>')
+        : '<span class="chip ' + st.cls + '">' + esc(st.text) + "</span>";
       return '<div class="block" style="margin-bottom:9px">' +
         '<div class="row" data-open="client" data-id="' + esc(c.id) + '" style="border-bottom:0">' +
         '<div class="row-main">' +
         '<div class="row-t">' + esc(c.name) + "</div>" +
-        '<div class="row-s">' + esc(c.activity || "") + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + "</span>" : "") + "</div>" +
+        '<div class="row-s">' + first + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + "</span>" : "") + "</div>" +
         '<div class="row-s' + (stale ? " red" : "") + '" style="margin-top:4px">آخر تواصل: ' +
         esc(c.lastContact ? M.fmtDateShort(c.lastContact) + " (" + M.relDays(c.lastContact) + ")" : "مش مسجل") + "</div>" +
         "</div>" +
-        '<div class="row-end">' +
-        '<span class="chip ' + statusCls + '">' + esc(c.status || "بدون حالة") + "</span>" +
-        payChip(c) +
-        "</div></div></div>";
+        '<div class="row-end">' + end + "</div></div></div>";
     }).join("");
   }
 
