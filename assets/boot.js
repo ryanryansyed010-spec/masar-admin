@@ -181,13 +181,17 @@
     $("#app").hidden = true;
     $("#gate").hidden = false;
     var live = M.apiOn();
-    $("#gatePwWrap").hidden = !live;
+    // شاشة القفل ظاهرة في الحالتين. في الوضع التجريبي الباسورد لسه مش متفعّل.
+    $("#gatePwWrap").hidden = false;
     $("#gateDemoWrap").hidden = live;
     $("#gateErr").textContent = "";
     $("#gateErr2").textContent = "";
+    var pwNote = $("#gatePwNote");
+    pwNote.hidden = live;
+    pwNote.textContent = live ? "" : "الباسورد بيتفعّل بعد ربط جوجل. لحد ساعتها استخدم «دخول العرض التجريبي» تحت.";
     $("#gateNote").textContent = live
       ? "الباسورد بيتأكد جوه جوجل سكريبت مش في الصفحة. مفيش أي بيانات بتوصل قبل الدخول."
-      : "اللوحة لسه مش مربوطة بجوجل شيت، فهتفتح دلوقتي على بيانات تجريبية عشان تشوف الشكل. أول ما الشيت يتوصل، الدخول هيبقى بباسورد المالك.";
+      : "اللوحة لسه مش مربوطة بجوجل شيت، فهتفتح على بيانات تجريبية عشان تشوف الشكل. أول ما الشيت يتوصل، الدخول هيبقى بباسورد المالك.";
   }
 
   function lockOut() {
@@ -227,6 +231,10 @@
   }
 
   function tryLogin() {
+    if (!M.apiOn()) {
+      $("#gateErr").textContent = "الباسورد بيتفعّل بعد ربط جوجل. دوس «دخول العرض التجريبي» تحت.";
+      return;
+    }
     var pw = String($("#gatePw").value || "");
     if (!pw) { $("#gateErr").textContent = "اكتب الباسورد الأول."; return; }
     $("#gateErr").textContent = "بنتأكد…";
@@ -261,6 +269,7 @@
     if (!M.apiOn()) {
       showGate();
       $("#gateDemoBtn").addEventListener("click", startDemo);
+      $("#gateBtn").addEventListener("click", tryLogin);
       $("#gatePw").addEventListener("keydown", function (e) { if (e.key === "Enter") { tryLogin(); } });
       return;
     }
