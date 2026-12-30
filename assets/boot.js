@@ -250,6 +250,8 @@
           $("#gateErr").textContent = "محاولات كتير غلط. استنى " + (res.retry || 15) + " دقيقة وجرّب تاني.";
         } else if (res.error === "wrong") {
           $("#gateErr").textContent = "الباسورد غلط.";
+        } else if (res.error === "setup") {
+          $("#gateErr").textContent = "السكربت لسه مش متظبط: " + (res.message || "حدّد باسورد المالك من Apps Script.");
         } else {
           $("#gateErr").textContent = "مش قادرين ندخّلك دلوقتي. جرّب تاني.";
         }
