@@ -164,6 +164,11 @@
       if (day) { S.calSel = day; UI2.renderPosts(); }
       return;
     }
+    if ((el = e.target.closest("[data-openurl]"))) {
+      /* لينكات صفحات العميل: تفتح في تاب جديد وما تفتحش شيت العميل */
+      e.stopPropagation();
+      return;
+    }
     if ((el = e.target.closest("[data-open]"))) {
       openByType(el.getAttribute("data-open"), el.getAttribute("data-id"));
       return;

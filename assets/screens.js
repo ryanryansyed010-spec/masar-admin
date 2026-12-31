@@ -30,6 +30,11 @@
       h += "</select>";
     } else if (f.type === "textarea") {
       h += '<textarea id="f_' + esc(f.k) + '" placeholder="' + esc(f.ph || "") + '">' + esc(val) + "</textarea>";
+    } else if (f.type === "url") {
+      h += '<div style="display:flex;gap:6px;align-items:stretch">' +
+        '<input id="f_' + esc(f.k) + '" type="url" dir="ltr" value="' + esc(val) + '" placeholder="' + esc(f.ph || "https://") + '" style="flex:1;min-width:0">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-openlink="' + esc(f.k) + '" style="flex:0 0 auto">افتح</button>' +
+        "</div>";
     } else if (f.type === "check") {
       h += '<label class="chip" style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;cursor:pointer">' +
         '<input id="f_' + esc(f.k) + '" type="checkbox" style="width:18px;height:18px"' + (M.isTrue(val) ? " checked" : "") + ">" +
@@ -74,6 +79,16 @@
     if (opt.readOnly) {
       $$("#sheetForm input, #sheetForm select, #sheetForm textarea").forEach(function (el) { el.disabled = true; });
     }
+    $$("[data-openlink]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        var el = $("#f_" + btn.getAttribute("data-openlink"));
+        var raw = String(el ? el.value : "").trim();
+        var url = M.normUrl(raw);
+        if (!url) { M.toast(raw ? "اللينك مش صح — لازم يبدأ بـ https://" : "مفيش لينك محفوظ لسه"); return; }
+        window.open(url, "_blank", "noopener");
+      });
+    });
     $("#sheetX").addEventListener("click", closeSheet);
     $("#sheetCancel").addEventListener("click", closeSheet);
     $("#sheet").addEventListener("click", function (e) {
@@ -270,6 +285,13 @@
       var statusCls = bal > 0 ? "bad" : (String(c.status) === "اتسلم" ? "ok" : "accent");
       var stage = String(c.stage || "");
       var first = (stage ? esc(stage) + " · " : "") + esc(c.activity || "") + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + "</span>" : "");
+      var fbUrl = M.normUrl(c.fb), ttUrl = M.normUrl(c.tiktok);
+      var links = (fbUrl || ttUrl)
+        ? '<div class="row-s" style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">' +
+          (fbUrl ? '<a class="chip accent" href="' + esc(fbUrl) + '" target="_blank" rel="noopener" data-openurl="1">فيسبوك ↗</a>' : "") +
+          (ttUrl ? '<a class="chip accent" href="' + esc(ttUrl) + '" target="_blank" rel="noopener" data-openurl="1">تيك توك ↗</a>' : "") +
+          "</div>"
+        : "";
       var end = showMoney
         ? '<span class="chip ' + statusCls + '">' + esc(c.status || "بدون حالة") + "</span>" +
           (bal > 0 ? '<span class="amount out">' + esc(money2(bal)) + "</span>" : '<span class="chip ok">مسدد</span>')
@@ -281,6 +303,7 @@
         '<div class="row-s">' + first + "</div>" +
         '<div class="row-s' + (stale ? " red" : "") + '" style="margin-top:4px">آخر تواصل: ' +
         esc(c.lastContact ? M.fmtDateShort(c.lastContact) + " (" + M.relDays(c.lastContact) + ")" : "مش مسجل") + "</div>" +
+        links +
         "</div>" +
         '<div class="row-end">' + end + "</div></div></div>";
     }).join("");
@@ -298,6 +321,8 @@
         { k: "name", label: "الاسم", type: "text" },
         { k: "activity", label: "النشاط", type: "text" },
         { k: "phone", label: "الرقم", type: "tel" },
+        { k: "fb", label: "لينك الفيسبوك", type: "url", ph: "https://www.facebook.com/…" },
+        { k: "tiktok", label: "لينك تيك توك", type: "url", ph: "https://www.tiktok.com/@…" },
         { k: "stage", label: "التصنيف", type: "select", options: M.STAGES },
         { k: "source", label: "المصدر", type: "select", options: M.SOURCES },
         { k: "status", label: "الحالة", type: "select", options: M.STATUSES },
@@ -306,6 +331,8 @@
         { k: "name", label: "الاسم", type: "text", required: true, ph: "اسم العميل أو النشاط" },
         { k: "activity", label: "النشاط", type: "text", ph: "مكتبة، عيادة، كافيه…" },
         { k: "phone", label: "الرقم", type: "tel", ph: "01xxxxxxxxx" },
+        { k: "fb", label: "لينك الفيسبوك", type: "url", ph: "https://www.facebook.com/…", hint: "دوس «افتح» يفتح الصفحة في تاب جديد." },
+        { k: "tiktok", label: "لينك تيك توك", type: "url", ph: "https://www.tiktok.com/@…" },
         { k: "stage", label: "التصنيف", type: "select", options: M.STAGES },
         { k: "source", label: "المصدر", type: "select", options: M.SOURCES },
         { k: "status", label: "الحالة", type: "select", options: M.STATUSES },
@@ -323,6 +350,10 @@
         { label: M.can("money") ? "كشف حساب" : "", fn: function () { window.MASAR_UI3.statement(c); } }
       ].filter(function (a) { return a.label; }) : null),
       onSave: function (d) {
+        if (d.fb && !M.normUrl(d.fb)) { M.toast("لينك الفيسبوك مش صح — لازم يبدأ بـ https://"); return; }
+        if (d.tiktok && !M.normUrl(d.tiktok)) { M.toast("لينك تيك توك مش صح — لازم يبدأ بـ https://"); return; }
+        d.fb = M.normUrl(d.fb);
+        d.tiktok = M.normUrl(d.tiktok);
         d.balance = Math.max(0, num(d.price) - num(d.paid));
         addOrUpdate("clients", isNew ? "" : c.id, d, isNew ? "العميل اتضاف" : "اتحفظ");
       },

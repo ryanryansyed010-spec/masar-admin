@@ -10,7 +10,7 @@
 
   /* ---------- سكيما الشيت: نفس ترتيب الأعمدة بالظبط ---------- */
   var SCHEMA = {
-    clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"] },
+    clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage", "fb", "tiktok"] },
     tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done", "priority", "doneAt", "assignee"] },
     posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page", "assignee"] },
     replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered", "assignee"] },
@@ -164,6 +164,18 @@
   }
 
   /* ---------- حسابات ---------- */
+  /**
+   * لينك نضيف للفتح: لو مكتوب من غير https:// نكمّله، وأي بروتوكول غير
+   * http/https بيترجع فاضي (مش بنفتح حاجة زي javascript:).
+   */
+  function normUrl(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!s) { return ""; }
+    if (/^https?:\/\//i.test(s)) { return s; }
+    if (/^[a-z][a-z0-9+.\-]*:/i.test(s)) { return ""; }
+    return "https://" + s.replace(/^\/+/, "");
+  }
+
   function balanceOf(c) {
     var b = num(c.price) - num(c.paid);
     return b > 0 ? b : 0;
@@ -465,7 +477,7 @@
     $: $, $$: $$, esc: esc, num: num, money: money, pad: pad, toISO: toISO, todayISO: todayISO,
     fromISO: fromISO, addDays: addDays, daysBetween: daysBetween, fmtDate: fmtDate, fmtDateShort: fmtDateShort,
     relDays: relDays, arNum: arNum, isTrue: isTrue, uid: uid, toast: toast, arr: arr, sortBy: sortBy,
-    balanceOf: balanceOf, clientsWithDebt: clientsWithDebt, debtTotal: debtTotal, isStale: isStale,
+    balanceOf: balanceOf, clientsWithDebt: clientsWithDebt, debtTotal: debtTotal, isStale: isStale, normUrl: normUrl,
     openTasks: openTasks, todayTasks: todayTasks, pendingReplies: pendingReplies,
     monthKey: monthKey, thisMonth: thisMonth, monthRows: monthRows, moneyIn: moneyIn, moneyOut: moneyOut,
     apiOn: apiOn, apiLogin: apiLogin, apiCall: apiCall, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,

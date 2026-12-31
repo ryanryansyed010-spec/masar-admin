@@ -5,7 +5,10 @@
  *  ١) شاشة موظف بكود خاص لكل موظف (مش باسورد واحد للكل).
  *     الموظف بيشوف مهامه ومنشوراته وردوده وأرقامه هو بس — السيرفر
  *     بيرجّع صفوفه هو وبس، وبيقبلش يعدّل صف مش بتاعه.
- *  ٢) الذكاء: زرار AI في اللوحة بينده Gemini من هنا. المفتاح بيتحفظ في
+ *  ٢) عمودين جداد في تبويب العملاء: «لينك الفيسبوك» و«لينك تيك توك».
+ *     الهيدر بيتظبط لوحده (ensureHeads_) قبل أي قراءة أو كتابة — من غير ما
+ *     يزحزح عمود ID ولا يضيّع قيمة أي صف.
+ *  ٣) الذكاء: زرار AI في اللوحة بينده Gemini من هنا. المفتاح بيتحفظ في
  *     Script Properties باسم GEMINI_API_KEY، ومش موجود في الشيت ولا في الريبو.
  *     لو المفتاح ناقص، اللوحة بتقول «الإعداد ناقص» وباقي الأقسام شغالة عادي.
  * ------------------------------------------------------------
@@ -24,8 +27,8 @@
 var TABLES = {
   clients: {
     name: "عملاء",
-    keys: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"],
-    heads: ["الاسم", "النشاط", "الرقم", "الحالة", "السعر", "المدفوع", "الباقي", "آخر تواصل", "المصدر", "التصنيف"],
+    keys: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage", "fb", "tiktok"],
+    heads: ["الاسم", "النشاط", "الرقم", "الحالة", "السعر", "المدفوع", "الباقي", "آخر تواصل", "المصدر", "التصنيف", "لينك الفيسبوك", "لينك تيك توك"],
     nums: ["price", "paid", "balance"],
     dates: ["lastContact"]
   },
@@ -109,7 +112,7 @@ var P_SHEET = "SPREADSHEET_ID";
 var TOKEN_HOURS = 6;
 var MAX_TRIES = 6;
 var LOCK_MINUTES = 15;
-var VERSION = 3;
+var VERSION = 4;
 
 /* الصلاحيات: المالك كل حاجة. الموظف: مهامه ومنشوراته وردوده، وعملاء وقوالب وصفحات للقراءة. */
 var PERM = {
@@ -353,7 +356,99 @@ function sheetOf_(key) {
   var ss = ss_();
   var sh = ss.getSheetByName(conf.name);
   if (!sh) { sh = createSheet_(ss, key); }
+  /* أي قراءة أو كتابة بتعدي من هنا، فالهيدر بيتأكد قبلها: لو الكود عنده عمود
+     جديد لسه مش في الشيت، بيتضاف دلوقتي — قبل ما نقرأ أو نكتب. */
+  ensureHeads_(sh, conf);
   return sh;
+}
+
+/* ================== الهيدر والترحيل (migration) ================== */
+/**
+ * بيتأكد إن هيدر الشيت فيه كل أعمدة conf.heads بنفس ترتيبها، وإن عمود ID
+ * في آخرهم. أي عمود ناقص بيتضاف قبل عمود ID — فمفيش صف بيتزحزح ولا قيمة
+ * بتضيع، و ID بيفضل هو هو. آمن إنه يتنفّذ كل مرة (idempotent).
+ */
+function ensureHeads_(sh, conf) {
+  var want = conf.heads.length + 1;
+  if (sh.getMaxColumns() < want) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), want - sh.getMaxColumns());
+  }
+
+  var row = headerRow_(sh);
+  var blank = true;
+  for (var b = 0; b < row.length; b++) {
+    if (String(row[b]).trim() !== "") { blank = false; break; }
+  }
+  if (blank) { return writeHeads_(sh, conf); }
+
+  for (var guard = 0; guard <= conf.heads.length + 2; guard++) {
+    row = headerRow_(sh);
+    var idCol = idColOf_(row);
+    var missing = "";
+    for (var i = 0; i < conf.heads.length; i++) {
+      if (!hasHead_(row, conf.heads[i])) { missing = conf.heads[i]; break; }
+    }
+    if (!missing) {
+      if (!idCol) { idCol = addIdCol_(sh, row); }
+      sh.hideColumns(idCol);
+      return idCol;
+    }
+    if (!idCol) { idCol = addIdCol_(sh, row); }
+    /* العمود الجديد بيتحط قبل ID مباشرة، فالترتيب بيفضل زي conf.heads */
+    sh.insertColumnBefore(idCol);
+    sh.getRange(1, idCol)
+      .setValue(missing)
+      .setBackground("#1b1712").setFontColor("#fdf6ec").setFontWeight("bold")
+      .setVerticalAlignment("middle").setHorizontalAlignment("right");
+  }
+  throw new Error("header:" + conf.name);
+}
+
+/** صف الهيدر (الصف الأول) بعرض الشيت الحالي */
+function headerRow_(sh) {
+  var cols = Math.max(sh.getLastColumn(), sh.getMaxColumns(), 1);
+  return sh.getRange(1, 1, 1, cols).getValues()[0];
+}
+
+function hasHead_(row, head) {
+  for (var i = 0; i < row.length; i++) {
+    if (String(row[i]).trim() === String(head)) { return true; }
+  }
+  return false;
+}
+
+/** مكان عمود ID في صف الهيدر (1-based)، أو 0 لو مش موجود */
+function idColOf_(row) {
+  for (var i = row.length; i >= 1; i--) {
+    if (String(row[i - 1]).trim() === ID_HEAD) { return i; }
+  }
+  return 0;
+}
+
+/** بيضيف عمود ID في آخر الشيت لو مش موجود، وبيرجّع مكانه */
+function addIdCol_(sh, row) {
+  var at = Math.max(sh.getLastColumn(), row.length, 1) + 1;
+  if (sh.getMaxColumns() < at) { sh.insertColumnsAfter(sh.getMaxColumns(), at - sh.getMaxColumns()); }
+  sh.getRange(1, at).setValue(ID_HEAD)
+    .setBackground("#1b1712").setFontColor("#fdf6ec").setFontWeight("bold")
+    .setVerticalAlignment("middle").setHorizontalAlignment("right");
+  return at;
+}
+
+/** بيكتب هيدر التبويب كامل من conf.heads + ID، وبيظبط شكله. */
+function writeHeads_(sh, conf) {
+  var width = conf.heads.length + 1;
+  if (sh.getMaxColumns() < width) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), width - sh.getMaxColumns());
+  }
+  sh.getRange(1, 1, 1, width).setValues([conf.heads.concat([ID_HEAD])]);
+  sh.getRange(1, 1, 1, width)
+    .setBackground("#1b1712").setFontColor("#fdf6ec").setFontWeight("bold")
+    .setVerticalAlignment("middle").setHorizontalAlignment("right");
+  sh.setRowHeight(1, 34);
+  sh.setFrozenRows(1);
+  sh.hideColumns(width);
+  return width;
 }
 
 function readAll_(who) {
@@ -521,18 +616,29 @@ function setup() {
     Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
 }
 
+/**
+ * ترحيل الهيدر بس (من غير أي حاجة تانية): بيضيف أي عمود جديد ناقص في أي
+ * تبويب، من غير ما يمسح صف ولا يغيّر ID. بتتنفّذ أوتوماتيك قبل أي قراءة/
+ * كتابة، والزرار ده للتنفيذ اليدوي من قايمة «مسار» في الشيت.
+ */
+function migrate() {
+  var ss = ss_();
+  var done = Object.keys(TABLES).map(function (key) {
+    var conf = TABLES[key];
+    var sh = ss.getSheetByName(conf.name);
+    if (!sh) { sh = createSheet_(ss, key); }
+    var idCol = ensureHeads_(sh, conf);
+    return conf.name + " (" + (conf.heads.length + 1) + " عمود، ID في " + idCol + ")";
+  });
+  return "الهيدر اتظبط: " + done.join(" · ");
+}
+
 function createSheet_(ss, key) {
   var conf = TABLES[key];
   var sh = ss.getSheetByName(conf.name);
   if (!sh) { sh = ss.insertSheet(conf.name); }
 
-  var width = conf.heads.length + 1;
-  sh.getRange(1, 1, 1, width).setValues([conf.heads.concat([ID_HEAD])]);
-  sh.getRange(1, 1, 1, width)
-    .setBackground("#1b1712").setFontColor("#fdf6ec").setFontWeight("bold")
-    .setVerticalAlignment("middle").setHorizontalAlignment("right");
-  sh.setRowHeight(1, 34);
-  sh.setFrozenRows(1);
+  writeHeads_(sh, conf);
 
   conf.heads.forEach(function (h, i) {
     var col = i + 1;
@@ -543,8 +649,6 @@ function createSheet_(ss, key) {
       sh.getRange(2, col, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat("0");
     }
   });
-  sh.getRange(1, width).setValue(ID_HEAD);
-  sh.hideColumns(width);
   return sh;
 }
 
@@ -552,6 +656,7 @@ function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu("مسار")
     .addItem("تجهيز الشيت (١٠ تبويبات)", "setup")
+    .addItem("تظبيط أعمدة الشيت (migration)", "migrate")
     .addItem("تغيير باسورد المالك", "promptPassword")
     .addItem("إضافة موظف (كود)", "promptAddStaff")
     .addItem("كود جديد لموظف", "promptStaffCode")
