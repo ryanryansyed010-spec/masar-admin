@@ -8,7 +8,9 @@
  *  ٢) عمودين جداد في تبويب العملاء: «لينك الفيسبوك» و«لينك تيك توك».
  *     الهيدر بيتظبط لوحده (ensureHeads_) قبل أي قراءة أو كتابة — من غير ما
  *     يزحزح عمود ID ولا يضيّع قيمة أي صف.
- *  ٣) الذكاء: زرار AI في اللوحة بينده Gemini من هنا. المفتاح بيتحفظ في
+ *  ٣) عمود «الرقم» بقى فورمات نص ("@") عشان الصفر الأول ميتحولش رقم
+ *     (01000000000 كان بيتخزن 1000000000).
+ *  ٤) الذكاء: زرار AI في اللوحة بينده Gemini من هنا. المفتاح بيتحفظ في
  *     Script Properties باسم GEMINI_API_KEY، ومش موجود في الشيت ولا في الريبو.
  *     لو المفتاح ناقص، اللوحة بتقول «الإعداد ناقص» وباقي الأقسام شغالة عادي.
  * ------------------------------------------------------------
@@ -30,7 +32,9 @@ var TABLES = {
     keys: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage", "fb", "tiktok"],
     heads: ["الاسم", "النشاط", "الرقم", "الحالة", "السعر", "المدفوع", "الباقي", "آخر تواصل", "المصدر", "التصنيف", "لينك الفيسبوك", "لينك تيك توك"],
     nums: ["price", "paid", "balance"],
-    dates: ["lastContact"]
+    dates: ["lastContact"],
+    /* الأعمدة دي لازم تفضل نص: الرقم بيبدأ بصفر، واللينكات نص بطبيعتها */
+    texts: ["phone", "fb", "tiktok"]
   },
   tasks: {
     name: "مهام",
@@ -112,7 +116,7 @@ var P_SHEET = "SPREADSHEET_ID";
 var TOKEN_HOURS = 6;
 var MAX_TRIES = 6;
 var LOCK_MINUTES = 15;
-var VERSION = 4;
+var VERSION = 5;
 
 /* الصلاحيات: المالك كل حاجة. الموظف: مهامه ومنشوراته وردوده، وعملاء وقوالب وصفحات للقراءة. */
 var PERM = {
@@ -359,7 +363,24 @@ function sheetOf_(key) {
   /* أي قراءة أو كتابة بتعدي من هنا، فالهيدر بيتأكد قبلها: لو الكود عنده عمود
      جديد لسه مش في الشيت، بيتضاف دلوقتي — قبل ما نقرأ أو نكتب. */
   ensureHeads_(sh, conf);
+  ensureTextCols_(sh, conf);
   return sh;
+}
+
+/**
+ * الأعمدة اللي لازم تفضل نص (زي «الرقم»). لو فورمات الخانة رقمي، الشيت بيحوّل
+ * «01000000000» لرقم وبيضيع الصفر الأول. هنا بنظبط الفورمات على "@" مرة واحدة.
+ */
+function ensureTextCols_(sh, conf) {
+  var texts = conf.texts || [];
+  for (var i = 0; i < texts.length; i++) {
+    var idx = conf.keys.indexOf(texts[i]);
+    if (idx === -1) { continue; }
+    var col = idx + 1;
+    var fmt = String(sh.getRange(2, col).getNumberFormat() || "");
+    if (fmt === "@") { continue; }
+    sh.getRange(2, col, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat("@");
+  }
 }
 
 /* ================== الهيدر والترحيل (migration) ================== */
@@ -625,9 +646,8 @@ function migrate() {
   var ss = ss_();
   var done = Object.keys(TABLES).map(function (key) {
     var conf = TABLES[key];
-    var sh = ss.getSheetByName(conf.name);
-    if (!sh) { sh = createSheet_(ss, key); }
-    var idCol = ensureHeads_(sh, conf);
+    var sh = sheetOf_(key);          // بيعمل الهيدر + فورمات الأعمدة النصية
+    var idCol = idColOf_(headerRow_(sh));
     return conf.name + " (" + (conf.heads.length + 1) + " عمود، ID في " + idCol + ")";
   });
   return "الهيدر اتظبط: " + done.join(" · ");
@@ -647,6 +667,9 @@ function createSheet_(ss, key) {
     }
     if (conf.nums && conf.nums.indexOf(conf.keys[i]) !== -1) {
       sh.getRange(2, col, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat("0");
+    }
+    if (conf.texts && conf.texts.indexOf(conf.keys[i]) !== -1) {
+      sh.getRange(2, col, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat("@");
     }
   });
   return sh;
