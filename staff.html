@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مسار · شاشة الموظف</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#fbf7f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c7a52'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css?v=20261231z">
+</head>
+<body class="staff-body">
+
+<!-- ===== الدخول بالكود ===== -->
+<div class="gate" id="gate" hidden>
+  <div class="gate-wrap">
+    <div class="gate-head">
+      <div class="gate-mark" style="background:linear-gradient(150deg,#2a9c6b,#14603f)">و</div>
+      <h1>شاشة الموظف</h1>
+      <p>اكتب الكود اللي الأدمن بعتهولك.</p>
+    </div>
+    <section class="door door-staff" style="max-width:420px;margin:0 auto">
+      <input id="code" type="text" inputmode="numeric" placeholder="كود الموظف" autocomplete="off" spellcheck="false" autocapitalize="off" style="font-size:22px;letter-spacing:6px;text-align:center;font-weight:800">
+      <div class="door-hint" id="hint" hidden>أكواد تجريبية: <b>2001</b> · <b>2002</b></div>
+      <button class="btn door-btn" type="button" id="go">دخول</button>
+      <div class="err" id="err"></div>
+      <a class="tiny" href="index.html" style="display:block;margin-top:14px;text-align:center">أنا صاحب اللوحة ← باب المالك</a>
+    </section>
+    <p class="gate-foot" id="note"></p>
+  </div>
+</div>
+
+<!-- ===== شاشة الموظف ===== -->
+<div id="app" hidden>
+  <header class="hdr">
+    <div class="hdr-in">
+      <div class="brand">
+        <span class="mark" style="background:linear-gradient(150deg,#2a9c6b,#14603f)">و</span>
+        <span class="brand-txt"><strong id="myName">شغلي</strong><small>مسار · شاشة الموظف</small></span>
+      </div>
+      <div class="hdr-actions">
+        <button class="icon-btn" id="refresh" type="button" aria-label="تحديث" title="تحديث">↻</button>
+        <button class="icon-btn" id="out" type="button" aria-label="خروج" title="خروج">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="demo-flag" id="demoFlag" hidden><span class="dot"></span>بيانات تجريبية — دي مش بيانات حقيقية.</div>
+
+    <h1 class="h1" id="hello">أهلاً</h1>
+    <p class="sub">دي شاشتك إنت: مهامك، منشوراتك، ردودك، وأرقامك. مش بتشوف شغل حد تاني ولا فلوس اللوحة.</p>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="block">
+      <div class="block-h"><h2>مهامي</h2><span class="count" id="tasksN">0</span></div>
+      <div class="block-b" id="tasks"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-h"><h2>ردود مستنية مني</h2><span class="count" id="repliesN">0</span></div>
+      <div class="block-b" id="replies"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-h"><h2>منشوراتي</h2><span class="count" id="postsN">0</span></div>
+      <div class="block-b" id="posts"></div>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="button" id="addTask" style="margin-top:6px">ضيف مهمة لنفسي</button>
+  </main>
+
+  <div class="sheet" id="sheet" hidden><div class="sheet-box" id="sheetBox"></div></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="assets/config.js?v=20261231z"></script>
+<script src="assets/staff.js?v=20261231z"></script>
+</body>
+</html>

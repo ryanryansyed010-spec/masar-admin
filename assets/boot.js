@@ -29,7 +29,7 @@
     var role = S.role || "owner";
     var chip = $("#roleChip");
     chip.hidden = false;
-    chip.textContent = role === "staff" ? "موظف" : "مالك";
+    chip.textContent = role === "staff" ? (S.me || "موظف") : "مالك";
     chip.className = "chip " + (role === "staff" ? "warn" : "accent");
     $("#brandSub").textContent = role === "staff" ? "لوحة الموظف" : "لوحة الإدارة";
     $$("#tabs a").forEach(function (a) {
@@ -59,6 +59,7 @@
     else if (screen === "reports") { UI2.renderReports(); }
     else if (screen === "pages") { UI2.renderPages(); }
     else if (screen === "ai") { UI2.renderAi(); }
+    else if (screen === "team") { if (window.MASAR_TEAM) { window.MASAR_TEAM.renderTeam(); } }
     else if (screen === "follow") { UI3.renderFollow(); }
     else if (screen === "attendance") { UI3.renderAttendance(); }
     renderBadges();
@@ -210,10 +211,8 @@
 
   /* ---------- البوابة: بابين ---------- */
   var DOORS = {
-    owner: { pw: "#pwOwner", btn: "#btnOwner", err: "#errOwner", label: "المالك" },
-    staff: { pw: "#pwStaff", btn: "#btnStaff", err: "#errStaff", label: "الموظف" }
+    owner: { pw: "#pwOwner", btn: "#btnOwner", err: "#errOwner", label: "المالك" }
   };
-  var DEMO_STAFF_CODE = "1001";
 
   function showGate() {
     $("#app").hidden = true;
@@ -225,14 +224,12 @@
       $(d.pw).disabled = false;
       $(d.err).textContent = "";
     });
-    // في الوضع التجريبي: باب المالك بيدخل مباشرة، وباب الموظف بكود ١٠٠١
+    // في الوضع التجريبي: باب المالك بيدخل مباشرة، والموظف من صفحته (staff.html)
     $("#pwOwner").disabled = !live;
     $("#pwOwner").placeholder = live ? "باسورد المالك" : "لسه بيتفعّل بعد الربط";
-    $("#hintStaff").hidden = live;
-    $("#pwStaff").placeholder = live ? "باسورد الموظف" : "كود الموظف التجريبي";
     $("#gateNote").textContent = live
       ? "الباسورد بيتأكد جوه جوجل سكريبت مش في الصفحة، ومفيش أي بيانات بتوصل قبل الدخول."
-      : "اللوحة لسه مش مربوطة بجوجل شيت، فالبابين بيفتحوا على بيانات تجريبية. أول ما الشيت يتوصل، كل باب هيبقى له باسورده.";
+      : "اللوحة لسه مش مربوطة بجوجل شيت، فباب المالك بيفتح على بيانات تجريبية. شاشة الموظف شغالة من صفحتها (staff.html) بكود تجريبي 2001.";
   }
 
   function lockOut() {
@@ -278,12 +275,9 @@
   function doorLogin(role) {
     var d = DOORS[role];
 
-    // الوضع التجريبي: المالك بيدخل مباشرة، والموظف بكود ١٠٠١
+    // الوضع التجريبي: المالك بيدخل مباشرة
     if (!M.apiOn()) {
-      if (role === "owner") { startDemo("owner"); return; }
-      var code = String($(d.pw).value || "").trim();
-      if (code === DEMO_STAFF_CODE) { startDemo("staff"); return; }
-      $(d.err).textContent = code ? "الكود غلط. الكود التجريبي 1001." : "اكتب كود الموظف التجريبي 1001.";
+      startDemo("owner");
       return;
     }
 
@@ -291,7 +285,7 @@
     if (!pw) { $(d.err).textContent = "اكتب الباسورد الأول."; return; }
     $(d.err).textContent = "بنتأكد…";
     $(d.btn).disabled = true;
-    M.apiLogin(pw).then(function (res) {
+    M.apiLogin(pw, role).then(function (res) {
       $(d.btn).disabled = false;
       if (!res) { $(d.err).textContent = "الخدمة مش رادة دلوقتي. جرّب تاني بعد شوية."; return; }
       if (!res.ok) {

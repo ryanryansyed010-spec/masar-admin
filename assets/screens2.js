@@ -89,6 +89,7 @@
         { k: "title", label: "المنشور", type: "text", required: true, ph: "عن إيه المنشور" },
         { k: "kind", label: "النوع", type: "select", options: M.POST_KINDS },
         { k: "status", label: "الحالة", type: "select", options: M.POST_STATUS },
+        { k: "assignee", label: "مكلّف بيه", type: "select", options: M.assignees() },
         { k: "date", label: "التاريخ", type: "date" },
         { k: "link", label: "رابط المنشور", type: "text", ph: "بعد النشر" },
         { k: "published", label: "اتنشر؟", type: "check", checkLabel: "أيوه اتنشر" },
@@ -151,6 +152,7 @@
         { k: "platform", label: "المنصة", type: "select", options: ["فيسبوك", "واتساب", "إنستجرام", "تيك توك", "مكالمة", "تاني"] },
         { k: "text", label: "نص الرسالة", type: "textarea", required: true, ph: "الرسالة اللي وصلته" },
         { k: "date", label: "تاريخ الرسالة", type: "date" },
+        { k: "assignee", label: "مكلّف بيه", type: "select", options: M.assignees() },
         { k: "answered", label: "اترد؟", type: "check", checkLabel: "أيوه رديت" }
       ],
       values: r,
@@ -402,8 +404,43 @@
     return M.sortBy(rows, "date", "desc");
   }
 
+  /* ---------- الذكاء: Gemini عن طريق Apps Script ---------- */
+  var aiReady = null;
+
+  function aiStatusCard() {
+    var box = $("#aiStatus");
+    if (!box) { return; }
+    if (aiReady === null) {
+      box.innerHTML = '<div class="card" style="padding:14px"><p class="tiny">بنسأل على إعداد الذكاء…</p></div>';
+      return;
+    }
+    if (aiReady) {
+      box.innerHTML = '<div class="card" style="padding:14px;background:var(--ok-soft);border-color:#cfe8da">' +
+        '<b style="color:#14603f">الذكاء متوصل</b>' +
+        '<p class="tiny" style="margin-top:4px">الطلب بيروح لـ Gemini من Apps Script، والمفتاح محفوظ في Script Properties — مش في الصفحة ولا في الريبو.</p></div>';
+    } else {
+      box.innerHTML = '<div class="card" style="padding:14px;background:var(--warn-soft);border-color:#f0dcae">' +
+        '<b style="color:var(--warn)">الإعداد ناقص</b>' +
+        '<p class="tiny" style="margin-top:4px">مفتاح Gemini لسه مش متحفظ في Apps Script، فزرار الذكاء مش هيشتغل. باقي اللوحة شغال عادي. ' +
+        'عشان تظبّطه: Apps Script ← Project Settings ← Script Properties ← ضيف <code>GEMINI_API_KEY</code> بالمفتاح من Google AI Studio، وبعدها Deploy لنسخة جديدة.</p></div>';
+    }
+  }
+
+  function askAiStatus() {
+    if (!M.apiOn()) { aiReady = false; return Promise.resolve(false); }
+    return M.apiCall("aiStatus", {}).then(function (res) {
+      aiReady = !!(res && res.ok && res.ready);
+      return aiReady;
+    }, function () { aiReady = false; return false; });
+  }
+
+  function aiHistory() {
+    return M.sortBy(M.arr("ai"), "date", "desc");
+  }
+
   function renderAi() {
-    var rows = aiRows();
+    aiStatusCard();
+    var rows = aiHistory();
     $("#aiList").innerHTML = rows.length
       ? rows.map(function (r) {
           var done = String(r.status || "") === "تم";
@@ -414,36 +451,115 @@
             '<div class="block-b"><div class="row" style="cursor:default">' +
             '<div class="row-main"><div class="row-t" style="white-space:normal;line-height:1.75">' + esc(r.ask || "") + "</div></div></div>" +
             (done && r.reply
-              ? '<div style="padding:0 14px 12px"><div style="background:var(--ok-soft);border:1px solid #cfe8da;border-radius:12px;padding:11px 12px;font-size:12.5px;line-height:1.9;white-space:pre-wrap;color:#14603f">' + esc(r.reply) + "</div></div>"
+              ? '<div style="padding:0 14px 12px"><div style="background:var(--ok-soft);border:1px solid #cfe8da;border-radius:12px;padding:11px 12px;font-size:12.5px;line-height:1.9;white-space:pre-wrap;color:#14603f">' + esc(r.reply) + "</div>" +
+                '<button class="btn btn-ghost btn-sm" type="button" data-copyai="' + esc(r.id) + '" style="margin-top:8px">انسخ الرد</button></div>'
               : '<div style="padding:0 14px 12px"><p class="tiny">مستني رد المساعد.</p></div>') +
             "</div></div>";
         }).join("")
-      : '<div class="empty"><b>مفيش طلبات لسه</b>اكتب طلبك فوق وابعته.</div>';
+      : '<div class="empty"><b>مفيش طلبات لسه</b>اختار نوع الطلب من فوق.</div>';
 
-    var btn = $("#aiSend");
-    if (btn && !btn.__wired) {
-      btn.__wired = true;
-      btn.addEventListener("click", sendAi);
-    }
+    $$("[data-ai]").forEach(function (b) {
+      if (b.__wired) { return; }
+      b.__wired = true;
+      b.addEventListener("click", function () {
+        if (aiReady === false) { M.toast("الإعداد ناقص: مفتاح Gemini مش متحفظ في Apps Script."); }
+        openAiSheet(b.getAttribute("data-ai"));
+      });
+    });
+    $$("[data-copyai]").forEach(function (b) {
+      if (b.__wired) { return; }
+      b.__wired = true;
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-copyai"), txt = "";
+        aiHistory().forEach(function (r) { if (String(r.id) === String(id)) { txt = String(r.reply || ""); } });
+        UI.copyText(txt).then(function (ok) { M.toast(ok ? "اتنسخ" : "مش قدرنا ننسخ"); });
+      });
+    });
+    if (aiReady === null) { askAiStatus().then(aiStatusCard); }
   }
 
-  function sendAi() {
-    var box = $("#aiAsk");
-    var ask = String(box.value || "").trim();
-    if (ask.length < 3) { M.toast("اكتب طلبك الأول"); return; }
-    var btn = $("#aiSend");
-    btn.disabled = true;
-    var data = {
-      date: M.todayISO(),
-      ask: ask,
-      by: (M.S.role === "staff" ? "موظف" : "مالك"),
-      status: "جديد",
-      reply: ""
-    };
-    UI.addOrUpdate("ai", "", data, "الطلب اتبعت — الرد بييجي من المساعد").then(function () {
-      box.value = "";
-      btn.disabled = false;
-    }).catch(function () { btn.disabled = false; });
+  var AI_KINDS = {
+    reply: { label: "رد جاهز لعميل", hint: "اكتب رد على رسالة عميل مستنية" },
+    post: { label: "منشور", hint: "منشور جديد لعميل" },
+    follow: { label: "متابعة", hint: "رسالة متابعة تقفل الشغل أو الفلوس" }
+  };
+
+  function openAiSheet(kind) {
+    var k = AI_KINDS[kind] || AI_KINDS.reply;
+    var names = M.arr("clients").map(function (c) { return c.name; });
+    UI.openSheet({
+      title: "الذكاء · " + k.label,
+      okLabel: "اكتبه",
+      note: "المساعد بيقرا بيانات العميل ومهامه ورسايله من الشيت ويكتب النص. " + k.hint + ".",
+      fields: [
+        { k: "target", label: "العميل", type: "select", options: [""].concat(names) },
+        { k: "note", label: "ملاحظة (اختياري)", type: "textarea", ph: "مثال: عايز الرد يذكر إن التسليم الأسبوع الجاي" }
+      ],
+      values: { target: S.aiTarget || "" },
+      onSave: function (d) {
+        S.aiTarget = d.target;
+        UI.closeSheet();
+        runAi(kind, d.target, d.note);
+      }
+    });
+  }
+
+  function runAi(kind, target, note) {
+    var out = $("#aiOut");
+    out.innerHTML = '<div class="card" style="padding:16px"><p class="tiny">بيكتب…</p></div>';
+    out.hidden = false;
+    if (!M.apiOn()) {
+      out.innerHTML = '<div class="card" style="padding:16px;background:var(--warn-soft);border-color:#f0dcae">' +
+        '<b style="color:var(--warn)">الإعداد ناقص</b><p class="tiny" style="margin-top:4px">الذكاء بيشتغل بعد ربط اللوحة بـ Apps Script وتحط مفتاح Gemini في Script Properties.</p></div>';
+      return;
+    }
+    M.apiCall("aiRun", { kind: kind, target: target, note: note }).then(function (res) {
+      if (!res || !res.ok) {
+        var msg = "مش عارف يكتب دلوقتي.";
+        if (res && res.error === "nokey") { aiReady = false; aiStatusCard(); msg = "الإعداد ناقص: مفتاح Gemini مش متحفظ في Apps Script."; }
+        else if (res && res.error === "limit") { msg = res.message || "الحد اليومي خلص."; }
+        else if (res && res.error === "key") { msg = "المفتاح مش راضي يشتغل: " + (res.message || ""); }
+        else if (res && res.error === "gemini") { msg = "Gemini مش راضي يرد: " + (res.message || ""); }
+        else if (res && res.message) { msg = res.message; }
+        out.innerHTML = '<div class="card" style="padding:16px;background:var(--bad-soft);border-color:#f3cdc9"><b style="color:var(--bad)">' + esc(msg) + "</b></div>";
+        return;
+      }
+      aiReady = true;
+      showAiResult(res, target);
+      M.loadAll().then(function () { renderAi(); }, function () {});
+    }, function () {
+      out.innerHTML = '<div class="card" style="padding:16px;background:var(--bad-soft);border-color:#f3cdc9"><b style="color:var(--bad)">مش قادرين نوصل للسكربت دلوقتي.</b></div>';
+    });
+  }
+
+  function showAiResult(res, target) {
+    var txt = String(res.text || "");
+    var out = $("#aiOut");
+    out.innerHTML = '<div class="card" style="padding:14px">' +
+      '<div class="block-h" style="gap:8px"><h2 style="font-size:13px">اللي كتبه المساعد</h2><span class="chip ok">' + esc(res.model || "Gemini") + "</span></div>" +
+      '<div id="aiText" style="white-space:pre-wrap;line-height:1.95;font-size:13.5px;margin:10px 0">' + esc(txt) + "</div>" +
+      '<div style="display:flex;flex-wrap:wrap;gap:7px">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="aiCopy">انسخ</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="aiToReply">حطه في الردود</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="aiToPost">سجله كمنشور</button>' +
+      "</div></div>";
+    out.hidden = false;
+    $("#aiCopy").addEventListener("click", function () {
+      UI.copyText(txt).then(function (ok) { M.toast(ok ? "اتنسخ" : "مش قدرنا ننسخ"); });
+    });
+    $("#aiToReply").addEventListener("click", function () {
+      UI.addOrUpdate("replies", "", {
+        client: target || "", platform: "واتساب", text: txt, date: M.todayISO(),
+        answered: false, assignee: "المالك"
+      }, "الرد اتحفظ في الردود المعلقة");
+    });
+    $("#aiToPost").addEventListener("click", function () {
+      UI.addOrUpdate("posts", "", {
+        client: target || "", title: txt.split("\n")[0].slice(0, 70), date: M.todayISO(),
+        published: false, reach: 0, eng: 0, replies: 0, kind: "تصميم", status: "جاهز",
+        link: "", page: "", assignee: "المالك"
+      }, "المنشور اتحفظ كمسودة");
+    });
   }
 
   function renderBadges2() {
@@ -457,7 +573,7 @@
     renderPosts: renderPosts, postSheet: postSheet, renderReplies: renderReplies, replySheet: replySheet,
     templateSheet: templateSheet, markAnswered: markAnswered, renderMoney: renderMoney, moneySheet: moneySheet,
     renderReports: renderReports, renderPages: renderPages, pageSheet: pageSheet, renderBadges2: renderBadges2,
-    renderAi: renderAi,
+    renderAi: renderAi, runAi: runAi, askAiStatus: askAiStatus,
     calMonthParts: calMonthParts
   };
 })();

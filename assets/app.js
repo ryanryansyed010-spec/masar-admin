@@ -12,8 +12,8 @@
   var SCHEMA = {
     clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"] },
     tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done", "priority", "doneAt", "assignee"] },
-    posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page"] },
-    replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered"] },
+    posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page", "assignee"] },
+    replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered", "assignee"] },
     templates: { sheet: "قوالب",   cols: ["name", "text"] },
     money:     { sheet: "فلوس",    cols: ["date", "dir", "amount", "reason", "client", "kind"] },
     pages:     { sheet: "صفحات",   cols: ["name", "url", "platform", "active"] },
@@ -30,6 +30,13 @@
   var POST_STATUS = ["فكرة", "قيد التجهيز", "جاهز", "منشور"];
   var MONEY_KINDS = ["اشتراك", "إعلان", "أدوات", "مواصلات", "غير كده"];
   var ASSIGNEES = ["المالك", "الموظف"];
+  /** مين مسؤول: المالك + كل الموظفين اللي في اللوحة */
+  function assignees() {
+    var out = ["المالك"];
+    (S.staff || []).forEach(function (s) { if (s && s.name && out.indexOf(String(s.name)) === -1) { out.push(String(s.name)); } });
+    return out;
+  }
+  function staffNames() { return (S.staff || []).map(function (s) { return String(s.name); }); }
 
   /**
    * نفس الصلاحيات اللي في Apps Script.
@@ -38,7 +45,7 @@
    */
   var PERMS = {
     owner: {
-      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai", "attendance"],
+      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai", "attendance", "team"],
       write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
       money: true
     },
@@ -61,6 +68,8 @@
   var S = {
     token: "",
     role: "",
+    me: "",
+    staff: [],
     demo: false,
     rows: {},
     screen: "home",
@@ -242,21 +251,21 @@
         { id: "c5", name: "حضانة براعم", activity: "حضانة", phone: "01000000005", status: "دفع مقدم", price: 500, paid: 250, lastContact: t, source: "فيسبوك", stage: "جديد" }
       ],
       tasks: [
-        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false, priority: "عاجل", doneAt: "", assignee: "الموظف" },
+        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false, priority: "عاجل", doneAt: "", assignee: "أحمد" },
         { id: "t2", title: "ابعت عرض السعر لمكتبة الهدى", client: "مكتبة الهدى", due: addDays(t, -1), done: false, priority: "عاجل", doneAt: "", assignee: "المالك" },
         { id: "t3", title: "اتابع باقي فلوس كافيه البستان", client: "كافيه البستان", due: t, done: false, priority: "متوسط", doneAt: "", assignee: "المالك" },
-        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true, priority: "عادي", doneAt: addDays(t, -2), assignee: "الموظف" },
-        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false, priority: "عادي", doneAt: "", assignee: "الموظف" }
+        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true, priority: "عادي", doneAt: addDays(t, -2), assignee: "أحمد" },
+        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false, priority: "عادي", doneAt: "", assignee: "منة" }
       ],
       posts: [
-        { id: "p1", client: "مركز النور الطبي", title: "عروض الشتا", date: addDays(t, -2), published: true, reach: 1200, eng: 85, replies: 6, kind: "تصميم", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)" },
-        { id: "p2", client: "كافيه البستان", title: "المنيو الجديد", date: t, published: false, reach: 0, eng: 0, replies: 0, kind: "فيديو", status: "قيد التجهيز", link: "", page: "إنستجرام مسار (تجريبي)" },
-        { id: "p3", client: "مكتبة الهدى", title: "خصم الأدوات المدرسية", date: addDays(t, -6), published: true, reach: 2400, eng: 140, replies: 11, kind: "إعلان", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)" }
+        { id: "p1", client: "مركز النور الطبي", title: "عروض الشتا", date: addDays(t, -2), published: true, reach: 1200, eng: 85, replies: 6, kind: "تصميم", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)", assignee: "أحمد" },
+        { id: "p2", client: "كافيه البستان", title: "المنيو الجديد", date: t, published: false, reach: 0, eng: 0, replies: 0, kind: "فيديو", status: "قيد التجهيز", link: "", page: "إنستجرام مسار (تجريبي)", assignee: "منة" },
+        { id: "p3", client: "مكتبة الهدى", title: "خصم الأدوات المدرسية", date: addDays(t, -6), published: true, reach: 2400, eng: 140, replies: 11, kind: "إعلان", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)", assignee: "أحمد" }
       ],
       replies: [
-        { id: "r1", client: "مكتبة الهدى", platform: "فيسبوك", text: "السعر ده شامل التصميم؟", date: addDays(t, -1), answered: false },
-        { id: "r2", client: "أ. سامي (سنتر تعليمي)", platform: "واتساب", text: "ينفع أبعتلك المحتوى النهاردة؟", date: t, answered: false },
-        { id: "r3", client: "كافيه البستان", platform: "إنستجرام", text: "ممكن نشوف نموذج قبل ما ندفع؟", date: addDays(t, -3), answered: true }
+        { id: "r1", client: "مكتبة الهدى", platform: "فيسبوك", text: "السعر ده شامل التصميم؟", date: addDays(t, -1), answered: false, assignee: "أحمد" },
+        { id: "r2", client: "أ. سامي (سنتر تعليمي)", platform: "واتساب", text: "ينفع أبعتلك المحتوى النهاردة؟", date: t, answered: false, assignee: "منة" },
+        { id: "r3", client: "كافيه البستان", platform: "إنستجرام", text: "ممكن نشوف نموذج قبل ما ندفع؟", date: addDays(t, -3), answered: true, assignee: "أحمد" }
       ],
       templates: [
         { id: "q1", name: "عرض سعر", text: "أهلًا [الاسم]،\nالعرض: [إيه اللي هيتعمل]\nالسعر: [المبلغ] ج.م\nالمدة: [كام يوم]\nولو عايز تعديل بنعدّل." },
@@ -273,15 +282,19 @@
         { id: "m6", date: addDays(t, -8), dir: "خارج", amount: 40, reason: "مواصلات مشوار عميل", client: "", kind: "مواصلات" }
       ],
       attendance: [
-        { id: "h1", date: addDays(t, -2), who: "موظف", start: "10:00", end: "15:30", hours: 5.5 },
-        { id: "h2", date: addDays(t, -1), who: "موظف", start: "11:15", end: "16:00", hours: 4.75 },
-        { id: "h3", date: addDays(t, -4), who: "موظف", start: "09:30", end: "14:00", hours: 4.5 }
+        { id: "h1", date: addDays(t, -2), who: "أحمد", start: "10:00", end: "15:30", hours: 5.5 },
+        { id: "h2", date: addDays(t, -1), who: "منة", start: "11:15", end: "16:00", hours: 4.75 },
+        { id: "h3", date: addDays(t, -4), who: "أحمد", start: "09:30", end: "14:00", hours: 4.5 }
       ],
       contacts: [
         { id: "k1", date: addDays(t, -1), client: "أ. سامي (سنتر تعليمي)", type: "واتساب", note: "بعتله المحتوى ووافق على الاتجاه" },
         { id: "k2", date: addDays(t, -2), client: "مركز النور الطبي", type: "زيارة", note: "اتفقنا على الكتالوج والتسليم الأسبوع الجاي" },
         { id: "k3", date: addDays(t, -4), client: "كافيه البستان", type: "مكالمة", note: "طلب تعديل السعر، قلتله أرد عليه" },
         { id: "k4", date: addDays(t, -6), client: "مكتبة الهدى", type: "رسالة", note: "بعتله عرض السعر" }
+      ],
+      staff: [
+        { id: "s1", name: "أحمد", code: "2001", active: true },
+        { id: "s2", name: "منة", code: "2002", active: true }
       ],
       pages: [
         { id: "g1", name: "صفحة مسار (تجريبي)", url: "https://www.facebook.com/", platform: "فيسبوك", active: true },
@@ -290,7 +303,7 @@
       ai: [
         { id: "a1", date: addDays(t, -1), ask: "اكتبلي ٣ منشورات لمكتبة الهدى عن الأدوات المدرسية", by: "مالك", status: "تم", reply: "١) «الأدوات المدرسية وصلت»: ابدأ بالسعر وأهم ٣ حاجات بتتطلب.\n٢) «شنطة ابنك جاهزة في ٥ دقايق»: قايمة مختصرة.\n٣) «خصم أول أسبوع دراسة»: عرض واضح بمدة." },
         { id: "a2", date: t, ask: "مين أتابعه النهاردة؟", by: "مالك", status: "جديد", reply: "" },
-        { id: "a3", date: t, ask: "جهزلي عرض سعر لمركز النور الطبي", by: "موظف", status: "جديد", reply: "" }
+        { id: "a3", date: t, ask: "جهزلي عرض سعر لمركز النور الطبي", by: "أحمد", status: "جديد", reply: "" }
       ]
     };
   }
@@ -343,7 +356,13 @@
       document.head.appendChild(sc);
     });
   }
-  function apiLogin(pw) { return jsonp({ action: "login", pw: pw }); }
+  function apiLogin(pw, mode) { return jsonp({ action: "login", pw: pw, mode: mode || "owner" }); }
+  function apiCall(action, params) {
+    var p = params || {};
+    p.action = action;
+    p.token = S.token;
+    return jsonp(p);
+  }
   function apiData() { return jsonp({ action: "data", token: S.token }); }
   function apiSave(tab, id, data) {
     return jsonp({ action: "save", token: S.token, tab: tab, id: id || "", data: JSON.stringify(data) });
@@ -354,6 +373,7 @@
   function loadAll() {
     if (S.demo) {
       S.rows = demoLoad();
+      S.staff = Array.isArray(S.rows.staff) ? S.rows.staff : [];
       // لو البيانات المحفوظة على الجهاز أقدم من جدول جديد، نكمّل الجدول من العيّنة
       var seed = null;
       TABLES.forEach(function (k) {
@@ -371,6 +391,8 @@
         throw new Error((res && res.error) || "net");
       }
       if (res.role) { S.role = res.role; }
+      S.me = String(res.me || "");
+      S.staff = Array.isArray(res.staff) ? res.staff : [];
       S.rows = res.rows || {};
       TABLES.forEach(function (k) { if (!Array.isArray(S.rows[k])) { S.rows[k] = []; } });
       return true;
@@ -405,7 +427,7 @@
   /* ---------- الراوتر ---------- */
   var FAB_LABEL = {
     follow: "", home: "إضافة", clients: "عميل", tasks: "مهمة", posts: "منشور",
-    replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: "", attendance: ""
+    replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: "", attendance: "", team: ""
   };
   function go(screen) {
     if (!can("tab", screen)) { screen = "home"; }
@@ -442,7 +464,8 @@
     balanceOf: balanceOf, clientsWithDebt: clientsWithDebt, debtTotal: debtTotal, isStale: isStale,
     openTasks: openTasks, todayTasks: todayTasks, pendingReplies: pendingReplies,
     monthKey: monthKey, thisMonth: thisMonth, monthRows: monthRows, moneyIn: moneyIn, moneyOut: moneyOut,
-    apiOn: apiOn, apiLogin: apiLogin, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,
+    apiOn: apiOn, apiLogin: apiLogin, apiCall: apiCall, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,
+    assignees: assignees, staffNames: staffNames,
     persist: function () { if (S.demo) { demoSave(); } },
     PERMS: PERMS, can: can, perms: perms,
     waNumber: waNumber, setWaNumber: setWaNumber, waLink: waLink, waDigits: waDigits, waIntl: waIntl,

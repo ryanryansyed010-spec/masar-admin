@@ -401,7 +401,7 @@
         { k: "title", label: "المهمة", type: "text", required: true, ph: "اكتب المهمة بجملة قصيرة" },
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) },
         { k: "priority", label: "الأولوية", type: "select", options: M.PRIORITIES },
-        { k: "assignee", label: "مكلّف بيه", type: "select", options: M.ASSIGNEES },
+        { k: "assignee", label: "مكلّف بيه", type: "select", options: M.assignees() },
         { k: "due", label: "تاريخ التسليم", type: "date" },
         { k: "done", label: "خلصت؟", type: "check", checkLabel: "أيوه خلصت" }
       ],

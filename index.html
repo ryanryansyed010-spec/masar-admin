@@ -40,13 +40,11 @@
           <span class="door-ico">و</span>
           <div>
             <h2>باب الموظفين</h2>
-            <p>العملاء والمهام والمنشورات والردود والصفحات.</p>
+            <p>الموظف بيدخل من صفحته هو، بكوده، ويشوف شغله هو بس.</p>
           </div>
         </div>
-        <input id="pwStaff" type="password" inputmode="numeric" placeholder="باسورد الموظف" autocomplete="off" spellcheck="false" autocapitalize="off">
-        <div class="door-hint" id="hintStaff" hidden>كود الموظف التجريبي: <b>1001</b></div>
-        <button class="btn door-btn" type="button" id="btnStaff">دخول الموظف</button>
-        <div class="err" id="errStaff"></div>
+        <a class="btn door-btn" id="staffDoorLink" href="staff.html" style="display:block;text-align:center;text-decoration:none">افتح شاشة الموظف</a>
+        <div class="door-hint">صفحة منفصلة · كل موظف له كود خاص</div>
       </section>
     </div>
 
@@ -79,6 +77,7 @@
       <a href="#reports" data-tab="reports">تقارير</a>
       <a href="#pages" data-tab="pages">صفحات</a>
       <a href="#ai" data-tab="ai">الذكاء</a>
+      <a href="#team" data-tab="team">الفريق</a>
       <a href="#attendance" data-tab="attendance">الحضور</a>
     </nav>
   </header>
@@ -208,15 +207,33 @@
     <!-- ===== الذكاء ===== -->
     <section class="screen" data-screen="ai" hidden>
       <h1 class="h1">الذكاء</h1>
-      <p class="sub">اكتب طلبك زي ما بتحكي لحد، والرد بييجي من المساعد في نفس القايمة. الردود مش فورية: بتتكتب وتظهر هنا لما تكون جاهزة.</p>
-      <div class="card">
-        <label for="aiAsk" style="display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px">طلبك</label>
-        <textarea id="aiAsk" class="search" style="min-height:92px;line-height:1.8;resize:vertical" placeholder="مثال: اكتبلي منشور لمكتبة الهدى… مين أتابعه النهاردة… جهزلي عرض سعر"></textarea>
-        <button class="btn btn-primary btn-block" type="button" id="aiSend">ابعت الطلب</button>
-        <p class="tiny" style="margin-top:8px">الطلب بيتحفظ في الشيت، والرد بيكتبه المساعد. مش ذكاء اصطناعي جوه الصفحة.</p>
+      <p class="sub">المساعد بيقرا بياناتك (عميل، مهام، ردود، منشورات) ويكتب: رد جاهز للعميل، منشور، أو متابعة. الكتابة بتحصل في Apps Script عن طريق Gemini.</p>
+      <div id="aiStatus"></div>
+      <div class="card" style="padding:14px">
+        <div class="ai-actions">
+          <button class="btn btn-primary" type="button" data-ai="reply">رد جاهز لعميل</button>
+          <button class="btn btn-ghost" type="button" data-ai="post">منشور</button>
+          <button class="btn btn-ghost" type="button" data-ai="follow">متابعة</button>
+        </div>
       </div>
-      <h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">طلباتي</h3>
+      <div id="aiOut" hidden style="margin-top:12px"></div>
+      <h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">طلبات الفريق</h3>
       <div id="aiList"></div>
+    </section>
+
+    <!-- ===== الفريق ===== -->
+    <section class="screen" data-screen="team" hidden>
+      <h1 class="h1">الفريق</h1>
+      <p class="sub">كل موظف له كود خاص بيه بيدخل بيه من شاشة الموظف. هنا بتضيفه، بتجدد كوده، وبتشوف شغله أول بأول.</p>
+      <div class="card" style="padding:14px">
+        <div class="block-h" style="gap:8px"><h2 style="font-size:13px">إضافة موظف</h2></div>
+        <input class="search" id="staffName" type="text" placeholder="اسم الموظف" autocomplete="off" style="margin-bottom:9px">
+        <button class="btn btn-primary btn-block" type="button" id="staffAddBtn">ضيف الموظف وطلّع كود</button>
+        <div id="staffCodeBox" hidden style="margin-top:12px"></div>
+      </div>
+      <h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">الموظفين وشغلهم</h3>
+      <div id="staffList"></div>
+      <p class="tiny" style="margin-top:12px">الكود بيظهر مرة واحدة وقت ما تعمله. لو الموظف نسيه، اعمل له كود جديد من زرار «كود جديد».</p>
     </section>
 
     <!-- ===== الحضور ===== -->
@@ -248,6 +265,7 @@
 <script src="assets/screens.js?v=20261231y"></script>
 <script src="assets/screens2.js?v=20261231y"></script>
 <script src="assets/screens3.js?v=20261231y"></script>
+<script src="assets/team.js?v=20261231z"></script>
 <script src="assets/boot.js?v=20261231y"></script>
 </body>
 </html>

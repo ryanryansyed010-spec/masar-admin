@@ -380,3 +380,21 @@ input,select,textarea{font-family:inherit}
   .fab{inset-inline-start:auto; inset-inline-end:24px}
   .tabs{justify-content:flex-start}
 }
+
+/* ---------- شاشة الموظف + الفريق + الذكاء (إضافة) ---------- */
+.tick{
+  width:26px; height:26px; flex:0 0 auto; border-radius:8px; cursor:pointer;
+  border:1.5px solid var(--line); background:var(--card); color:transparent;
+  display:grid; place-items:center; font-size:14px; font-weight:800; padding:0;
+}
+.tick.on{background:var(--ok); border-color:var(--ok); color:#fff}
+.staff-code{
+  font-size:26px; font-weight:800; letter-spacing:7px; text-align:center;
+  color:var(--accent-deep); padding:8px 0 2px;
+}
+.ai-actions{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+.ai-actions .btn{padding:12px 6px; font-size:12.5px}
+.staff-body .hdr-in{gap:8px}
+@media (max-width:420px){
+  .ai-actions{grid-template-columns:1fr}
+}
