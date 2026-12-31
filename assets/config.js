@@ -13,7 +13,7 @@ window.ADMIN_CONFIG = {
   // ٣) رابط خدمة Apps Script (بعد النشر: Project → Deploy → Web app → /exec)
   //    سايبه فاضي = اللوحة بتشتغل على بيانات تجريبية محفوظة على الجهاز.
   //    أول ما تحط الرابط، الدخول بيبقى بالباسورد والبيانات كلها من الشيت.
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbwy9utBuin7RA1IDdYkuwRdYldTRJCgLSdRKcht41dboVkiY1EJ4sL9v4ozuv6-JzXW/exec",
 
   // ٤) «آخر تواصل» بيبقى أحمر بعد كام يوم
   staleDays: 3,
