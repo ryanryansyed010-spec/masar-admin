@@ -58,6 +58,7 @@
     else if (screen === "money") { UI2.renderMoney(); }
     else if (screen === "reports") { UI2.renderReports(); }
     else if (screen === "pages") { UI2.renderPages(); }
+    else if (screen === "ai") { UI2.renderAi(); }
     renderBadges();
   }
   window.renderScreen = renderScreen;

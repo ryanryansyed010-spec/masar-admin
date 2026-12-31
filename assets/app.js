@@ -16,7 +16,8 @@
     replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered"] },
     templates: { sheet: "قوالب",   cols: ["name", "text"] },
     money:     { sheet: "فلوس",    cols: ["date", "dir", "amount", "reason", "client"] },
-    pages:     { sheet: "صفحات",   cols: ["name", "url", "platform", "active"] }
+    pages:     { sheet: "صفحات",   cols: ["name", "url", "platform", "active"] },
+    ai:        { sheet: "الذكاء",  cols: ["date", "ask", "by", "status", "reply"] }
   };
   var TABLES = Object.keys(SCHEMA);
   var STATUSES = ["اتكلمت", "مهتم", "دفع مقدم", "بينفذ", "اتسلم", "مدفوعش"];
@@ -28,13 +29,13 @@
    */
   var PERMS = {
     owner: {
-      tabs: ["home", "clients", "tasks", "posts", "replies", "money", "reports", "pages"],
-      write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
+      tabs: ["home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai"],
+      write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
       money: true
     },
     staff: {
-      tabs: ["home", "clients", "tasks", "posts", "replies", "pages"],
-      write: ["tasks", "posts", "replies"],
+      tabs: ["home", "clients", "tasks", "posts", "replies", "pages", "ai"],
+      write: ["tasks", "posts", "replies", "ai"],
       money: false
     }
   };
@@ -228,6 +229,11 @@
       pages: [
         { id: "g1", name: "صفحة مسار (تجريبي)", url: "https://www.facebook.com/", platform: "فيسبوك", active: true },
         { id: "g2", name: "إنستجرام مسار (تجريبي)", url: "https://www.instagram.com/", platform: "إنستجرام", active: false }
+      ],
+      ai: [
+        { id: "a1", date: addDays(t, -1), ask: "اكتبلي ٣ منشورات لمكتبة الهدى عن الأدوات المدرسية", by: "مالك", status: "تم", reply: "١) «الأدوات المدرسية وصلت»: ابدأ بالسعر وأهم ٣ حاجات بتتطلب.\n٢) «شنطة ابنك جاهزة في ٥ دقايق»: قايمة مختصرة.\n٣) «خصم أول أسبوع دراسة»: عرض واضح بمدة." },
+        { id: "a2", date: t, ask: "مين أتابعه النهاردة؟", by: "مالك", status: "جديد", reply: "" },
+        { id: "a3", date: t, ask: "جهزلي عرض سعر لمركز النور الطبي", by: "موظف", status: "جديد", reply: "" }
       ]
     };
   }
@@ -291,6 +297,15 @@
   function loadAll() {
     if (S.demo) {
       S.rows = demoLoad();
+      // لو البيانات المحفوظة على الجهاز أقدم من جدول جديد، نكمّل الجدول من العيّنة
+      var seed = null;
+      TABLES.forEach(function (k) {
+        if (!Array.isArray(S.rows[k])) {
+          if (!seed) { seed = demoData(); }
+          S.rows[k] = seed[k] || [];
+        }
+      });
+      demoSave();
       return Promise.resolve(true);
     }
     return apiData().then(function (res) {
@@ -304,25 +319,14 @@
       return true;
     });
   }
+  /**
+   * في الوضع التجريبي: saveRow بيبعت الآي دي بس.
+   * الإضافة/التعديل في الحالة المحلية بيعملها اللي بينادي (addOrUpdate)،
+   * وبعدها بينادي persist() عشان تتحفظ على الجهاز. لو الاتنين ضافوا، الصف بيتكرر.
+   */
   function saveRow(tab, id, data) {
     if (S.demo) {
-      var list = S.rows[tab] || (S.rows[tab] = []);
-      if (id) {
-        for (var i = 0; i < list.length; i++) {
-          if (String(list[i].id) === String(id)) {
-            Object.keys(data).forEach(function (k) { list[i][k] = data[k]; });
-            if (tab === "clients") { list[i].balance = balanceOf(list[i]); }
-            demoSave();
-            return Promise.resolve({ ok: true, id: id });
-          }
-        }
-      }
-      var row = { id: uid() };
-      Object.keys(data).forEach(function (k) { row[k] = data[k]; });
-      if (tab === "clients") { row.balance = balanceOf(row); }
-      list.unshift(row);
-      demoSave();
-      return Promise.resolve({ ok: true, id: row.id });
+      return Promise.resolve({ ok: true, id: id || uid() });
     }
     return apiSave(tab, id, data).then(function (res) {
       if (!res || !res.ok) { throw new Error((res && res.error) || "net"); }
@@ -344,7 +348,7 @@
   /* ---------- الراوتر ---------- */
   var FAB_LABEL = {
     home: "إضافة", clients: "عميل", tasks: "مهمة", posts: "منشور",
-    replies: "رد", money: "حركة", reports: "", pages: "صفحة"
+    replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: ""
   };
   function go(screen) {
     if (!can("tab", screen)) { screen = "home"; }
@@ -381,6 +385,7 @@
     openTasks: openTasks, todayTasks: todayTasks, pendingReplies: pendingReplies,
     monthKey: monthKey, thisMonth: thisMonth, monthRows: monthRows, moneyIn: moneyIn, moneyOut: moneyOut,
     apiOn: apiOn, apiLogin: apiLogin, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,
+    persist: function () { if (S.demo) { demoSave(); } },
     PERMS: PERMS, can: can, perms: perms,
     demoReset: demoReset, go: go, routeFromHash: routeFromHash
   };

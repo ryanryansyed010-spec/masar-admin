@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta name="description" content="لوحة إدارة مسار: عملاء، مهام، منشورات، ردود، فلوس.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c0552b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261231j">
+<link rel="stylesheet" href="assets/styles.css?v=20261231p">
 </head>
 <body>
 
@@ -74,6 +74,7 @@
       <a href="#money" data-tab="money">فلوس</a>
       <a href="#reports" data-tab="reports">تقارير</a>
       <a href="#pages" data-tab="pages">صفحات</a>
+      <a href="#ai" data-tab="ai">الذكاء</a>
     </nav>
   </header>
 
@@ -189,6 +190,20 @@
       <div id="reportBody"></div>
     </section>
 
+    <!-- ===== الذكاء ===== -->
+    <section class="screen" data-screen="ai" hidden>
+      <h1 class="h1">الذكاء</h1>
+      <p class="sub">اكتب طلبك زي ما بتحكي لحد، والرد بييجي من المساعد في نفس القايمة. الردود مش فورية: بتتكتب وتظهر هنا لما تكون جاهزة.</p>
+      <div class="card">
+        <label for="aiAsk" style="display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px">طلبك</label>
+        <textarea id="aiAsk" class="search" style="min-height:92px;line-height:1.8;resize:vertical" placeholder="مثال: اكتبلي منشور لمكتبة الهدى… مين أتابعه النهاردة… جهزلي عرض سعر"></textarea>
+        <button class="btn btn-primary btn-block" type="button" id="aiSend">ابعت الطلب</button>
+        <p class="tiny" style="margin-top:8px">الطلب بيتحفظ في الشيت، والرد بيكتبه المساعد. مش ذكاء اصطناعي جوه الصفحة.</p>
+      </div>
+      <h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">طلباتي</h3>
+      <div id="aiList"></div>
+    </section>
+
     <!-- ===== الصفحات ===== -->
     <section class="screen" data-screen="pages" hidden>
       <h1 class="h1">ربط الصفحات</h1>
@@ -206,10 +221,10 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="assets/config.js?v=20261231j"></script>
-<script src="assets/app.js?v=20261231j"></script>
-<script src="assets/screens.js?v=20261231j"></script>
-<script src="assets/screens2.js?v=20261231j"></script>
-<script src="assets/boot.js?v=20261231j"></script>
+<script src="assets/config.js?v=20261231p"></script>
+<script src="assets/app.js?v=20261231p"></script>
+<script src="assets/screens.js?v=20261231p"></script>
+<script src="assets/screens2.js?v=20261231p"></script>
+<script src="assets/boot.js?v=20261231p"></script>
 </body>
 </html>

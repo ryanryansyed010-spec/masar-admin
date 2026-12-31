@@ -72,6 +72,13 @@ var TABLES = {
     nums: [],
     dates: [],
     bools: ["active"]
+  },
+  ai: {
+    name: "الذكاء",
+    keys: ["date", "ask", "by", "status", "reply"],
+    heads: ["التاريخ", "الطلب", "مين طلبه", "الحالة", "الرد"],
+    nums: [],
+    dates: ["date"]
   }
 };
 
@@ -91,13 +98,13 @@ var LOCK_MINUTES = 15;
  */
 var PERM = {
   owner: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
-    write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"],
-    del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages"]
+    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
+    write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
+    del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"]
   },
   staff: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "pages"],
-    write: ["tasks", "posts", "replies"],
+    read: ["clients", "tasks", "posts", "replies", "templates", "pages", "ai"],
+    write: ["tasks", "posts", "replies", "ai"],
     del: ["tasks", "posts", "replies"]
   }
 };
@@ -231,6 +238,10 @@ function readAll_(role) {
   Object.keys(TABLES).forEach(function (key) {
     out[key] = allowed.indexOf(key) === -1 ? [] : readTable_(key);
   });
+  // الموظف بيشوف طلبات الذكاء اللي هو بعتها بس
+  if (role === "staff" && out.ai) {
+    out.ai = out.ai.filter(function (r) { return String(r.by || "") === "موظف"; });
+  }
   return out;
 }
 
@@ -340,7 +351,7 @@ function iso_(d) {
 function setup() {
   var ss = ss_();
   Object.keys(TABLES).forEach(function (key) { createSheet_(ss, key); });
-  return "تم تجهيز ٧ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
+  return "تم تجهيز ٨ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
 }
 
 function createSheet_(ss, key) {
@@ -373,7 +384,7 @@ function createSheet_(ss, key) {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu("مسار")
-    .addItem("تجهيز الشيت (٧ تبويبات)", "setup")
+    .addItem("تجهيز الشيت (٨ تبويبات)", "setup")
     .addItem("تغيير باسورد المالك", "promptPassword")
     .addItem("تحديد باسورد الموظف", "promptStaffPassword")
     .addToUi();

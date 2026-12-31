@@ -194,6 +194,7 @@
     if (!r) { return; }
     M.saveRow("replies", id, { answered: true }).then(function () {
       r.answered = true;
+      M.persist();
       renderReplies();
       renderBadges2();
       M.toast("اتقفل ✓");
@@ -368,6 +369,61 @@
     });
   }
 
+  /* ================= الذكاء (طابور طلبات وردود) ================= */
+  function aiRows() {
+    var role = M.S.role || "owner";
+    var rows = M.arr("ai").slice();
+    if (role !== "owner") {
+      // الموظف بيشوف طلباته هو بس
+      rows = rows.filter(function (r) { return String(r.by || "") === "موظف"; });
+    }
+    return M.sortBy(rows, "date", "desc");
+  }
+
+  function renderAi() {
+    var rows = aiRows();
+    $("#aiList").innerHTML = rows.length
+      ? rows.map(function (r) {
+          var done = String(r.status || "") === "تم";
+          return '<div class="block" style="margin-bottom:9px">' +
+            '<div class="block-h" style="gap:8px">' +
+            '<h2 style="font-size:13px">' + esc(M.fmtDate(r.date)) + " · " + esc(r.by || "") + "</h2>" +
+            '<span class="chip ' + (done ? "ok" : "warn") + '">' + esc(done ? "تم" : "جديد") + "</span></div>" +
+            '<div class="block-b"><div class="row" style="cursor:default">' +
+            '<div class="row-main"><div class="row-t" style="white-space:normal;line-height:1.75">' + esc(r.ask || "") + "</div></div></div>" +
+            (done && r.reply
+              ? '<div style="padding:0 14px 12px"><div style="background:var(--ok-soft);border:1px solid #cfe8da;border-radius:12px;padding:11px 12px;font-size:12.5px;line-height:1.9;white-space:pre-wrap;color:#14603f">' + esc(r.reply) + "</div></div>"
+              : '<div style="padding:0 14px 12px"><p class="tiny">مستني رد المساعد.</p></div>') +
+            "</div></div>";
+        }).join("")
+      : '<div class="empty"><b>مفيش طلبات لسه</b>اكتب طلبك فوق وابعته.</div>';
+
+    var btn = $("#aiSend");
+    if (btn && !btn.__wired) {
+      btn.__wired = true;
+      btn.addEventListener("click", sendAi);
+    }
+  }
+
+  function sendAi() {
+    var box = $("#aiAsk");
+    var ask = String(box.value || "").trim();
+    if (ask.length < 3) { M.toast("اكتب طلبك الأول"); return; }
+    var btn = $("#aiSend");
+    btn.disabled = true;
+    var data = {
+      date: M.todayISO(),
+      ask: ask,
+      by: (M.S.role === "staff" ? "موظف" : "مالك"),
+      status: "جديد",
+      reply: ""
+    };
+    UI.addOrUpdate("ai", "", data, "الطلب اتبعت — الرد بييجي من المساعد").then(function () {
+      box.value = "";
+      btn.disabled = false;
+    }).catch(function () { btn.disabled = false; });
+  }
+
   function renderBadges2() {
     var n = M.pendingReplies().length;
     var el = $("#tabRepliesN");
@@ -379,6 +435,7 @@
     renderPosts: renderPosts, postSheet: postSheet, renderReplies: renderReplies, replySheet: replySheet,
     templateSheet: templateSheet, markAnswered: markAnswered, renderMoney: renderMoney, moneySheet: moneySheet,
     renderReports: renderReports, renderPages: renderPages, pageSheet: pageSheet, renderBadges2: renderBadges2,
+    renderAi: renderAi,
     calMonthParts: calMonthParts
   };
 })();

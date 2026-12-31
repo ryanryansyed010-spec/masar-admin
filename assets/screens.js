@@ -143,12 +143,14 @@
         if (tab === "clients") { row.balance = M.balanceOf(row); }
         (S.rows[tab] = S.rows[tab] || []).unshift(row);
       }
+      M.persist();
       M.toast(okMsg || "اتحفظ");
       closeSheet();
       renderScreen(S.screen);
       renderBadges();
     }).catch(function () {
       M.toast("مش راضي يحفظ دلوقتي. جرّب تاني.");
+      throw new Error("save");
     });
   }
 
@@ -377,6 +379,7 @@
     var next = !M.isTrue(t.done);
     M.saveRow("tasks", id, { done: next }).then(function () {
       t.done = next;
+      M.persist();
       renderScreen(S.screen);
       renderBadges();
       M.toast(next ? "اتقفلت ✓" : "اتفتحت تاني");
