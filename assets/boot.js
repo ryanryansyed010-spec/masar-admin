@@ -60,6 +60,7 @@
     else if (screen === "pages") { UI2.renderPages(); }
     else if (screen === "ai") { UI2.renderAi(); }
     else if (screen === "follow") { UI3.renderFollow(); }
+    else if (screen === "attendance") { UI3.renderAttendance(); }
     renderBadges();
   }
   window.renderScreen = renderScreen;

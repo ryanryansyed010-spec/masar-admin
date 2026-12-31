@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta name="description" content="لوحة إدارة مسار: عملاء، مهام، منشورات، ردود، فلوس.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c0552b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261231s">
+<link rel="stylesheet" href="assets/styles.css?v=20261231t">
 </head>
 <body>
 
@@ -76,6 +76,7 @@
       <a href="#reports" data-tab="reports">تقارير</a>
       <a href="#pages" data-tab="pages">صفحات</a>
       <a href="#ai" data-tab="ai">الذكاء</a>
+      <a href="#attendance" data-tab="attendance">الحضور</a>
     </nav>
   </header>
 
@@ -86,6 +87,7 @@
     <section class="screen" data-screen="follow" hidden>
       <h1 class="h1">مركز المتابعة</h1>
       <p class="sub">٣ حاجات محتاجة عينك: عملاء عدّى عليهم ٣ أيام، مهام عاجلة أو متأخرة، وفلوس مستحقة.</p>
+      <div id="punchBox" hidden></div>
       <div id="followBody"></div>
     </section>
 
@@ -214,6 +216,13 @@
       <div id="aiList"></div>
     </section>
 
+    <!-- ===== الحضور ===== -->
+    <section class="screen" data-screen="attendance" hidden>
+      <h1 class="h1">الحضور</h1>
+      <p class="sub">بداية ونهاية الشغل بس. مفيش تتبع موقع ولا أي حاجة تانية.</p>
+      <div id="attBody"></div>
+    </section>
+
     <!-- ===== الصفحات ===== -->
     <section class="screen" data-screen="pages" hidden>
       <h1 class="h1">ربط الصفحات</h1>
@@ -231,11 +240,11 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="assets/config.js?v=20261231s"></script>
-<script src="assets/app.js?v=20261231s"></script>
-<script src="assets/screens.js?v=20261231s"></script>
-<script src="assets/screens2.js?v=20261231s"></script>
-<script src="assets/screens3.js?v=20261231s"></script>
-<script src="assets/boot.js?v=20261231s"></script>
+<script src="assets/config.js?v=20261231t"></script>
+<script src="assets/app.js?v=20261231t"></script>
+<script src="assets/screens.js?v=20261231t"></script>
+<script src="assets/screens2.js?v=20261231t"></script>
+<script src="assets/screens3.js?v=20261231t"></script>
+<script src="assets/boot.js?v=20261231t"></script>
 </body>
 </html>

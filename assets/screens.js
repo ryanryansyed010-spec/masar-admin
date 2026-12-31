@@ -334,7 +334,8 @@
       '<div class="row-s' + (late ? " red" : "") + '">' + esc(t.client || "بدون عميل") +
       (t.due ? " · " + esc(late ? "متأخرة " + M.relDays(t.due) : M.relDays(t.due)) : "") +
       (done && t.doneAt ? " · اتقفلت " + esc(M.relDays(t.doneAt)) : "") + "</div></div>" +
-      '<div class="row-end"><span class="chip ' + prCls + '">' + esc(pr) + "</span></div></div>";
+      '<div class="row-end"><span class="chip ' + prCls + '">' + esc(pr) + "</span>" +
+      (t.assignee ? '<span class="chip">' + esc(t.assignee) + "</span>" : "") + "</div></div>";
   }
 
   function renderTasks() {
@@ -384,6 +385,7 @@
         { k: "title", label: "المهمة", type: "text", required: true, ph: "اكتب المهمة بجملة قصيرة" },
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) },
         { k: "priority", label: "الأولوية", type: "select", options: M.PRIORITIES },
+        { k: "assignee", label: "مكلّف بيه", type: "select", options: M.ASSIGNEES },
         { k: "due", label: "تاريخ التسليم", type: "date" },
         { k: "done", label: "خلصت؟", type: "check", checkLabel: "أيوه خلصت" }
       ],

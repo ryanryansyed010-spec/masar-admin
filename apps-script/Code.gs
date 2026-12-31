@@ -29,8 +29,8 @@ var TABLES = {
   },
   tasks: {
     name: "مهام",
-    keys: ["title", "client", "due", "done", "priority", "doneAt"],
-    heads: ["المهمة", "العميل", "تستحق امتى", "تم", "الأولوية", "اتقفلت امتى"],
+    keys: ["title", "client", "due", "done", "priority", "doneAt", "assignee"],
+    heads: ["المهمة", "العميل", "تستحق امتى", "تم", "الأولوية", "اتقفلت امتى", "مكلّف بيه"],
     nums: [],
     dates: ["due", "doneAt"],
     bools: ["done"]
@@ -86,6 +86,13 @@ var TABLES = {
     heads: ["التاريخ", "العميل", "النوع", "الملاحظة"],
     nums: [],
     dates: ["date"]
+  },
+  attendance: {
+    name: "الحضور",
+    keys: ["date", "who", "start", "end", "hours"],
+    heads: ["التاريخ", "الموظف", "بداية", "نهاية", "عدد الساعات"],
+    nums: ["hours"],
+    dates: ["date"]
   }
 };
 
@@ -105,13 +112,13 @@ var LOCK_MINUTES = 15;
  */
 var PERM = {
   owner: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
+    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts", "attendance"],
     write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
     del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"]
   },
   staff: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "pages", "ai", "contacts"],
-    write: ["tasks", "posts", "replies", "ai", "contacts"],
+    read: ["clients", "tasks", "posts", "replies", "templates", "pages", "ai", "contacts", "attendance"],
+    write: ["tasks", "posts", "replies", "ai", "contacts", "attendance"],
     del: ["tasks", "posts", "replies"]
   }
 };
@@ -249,6 +256,9 @@ function readAll_(role) {
   if (role === "staff" && out.ai) {
     out.ai = out.ai.filter(function (r) { return String(r.by || "") === "موظف"; });
   }
+  if (role === "staff" && out.attendance) {
+    out.attendance = out.attendance.filter(function (r) { return String(r.who || "") === "موظف"; });
+  }
   return out;
 }
 
@@ -358,7 +368,7 @@ function iso_(d) {
 function setup() {
   var ss = ss_();
   Object.keys(TABLES).forEach(function (key) { createSheet_(ss, key); });
-  return "تم تجهيز ٩ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
+  return "تم تجهيز ١٠ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
 }
 
 function createSheet_(ss, key) {
@@ -391,7 +401,7 @@ function createSheet_(ss, key) {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu("مسار")
-    .addItem("تجهيز الشيت (٩ تبويبات)", "setup")
+    .addItem("تجهيز الشيت (١٠ تبويبات)", "setup")
     .addItem("تغيير باسورد المالك", "promptPassword")
     .addItem("تحديد باسورد الموظف", "promptStaffPassword")
     .addToUi();

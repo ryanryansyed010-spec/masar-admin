@@ -11,14 +11,15 @@
   /* ---------- سكيما الشيت: نفس ترتيب الأعمدة بالظبط ---------- */
   var SCHEMA = {
     clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"] },
-    tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done", "priority", "doneAt"] },
+    tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done", "priority", "doneAt", "assignee"] },
     posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page"] },
     replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered"] },
     templates: { sheet: "قوالب",   cols: ["name", "text"] },
     money:     { sheet: "فلوس",    cols: ["date", "dir", "amount", "reason", "client", "kind"] },
     pages:     { sheet: "صفحات",   cols: ["name", "url", "platform", "active"] },
     ai:        { sheet: "الذكاء",  cols: ["date", "ask", "by", "status", "reply"] },
-    contacts:  { sheet: "سجل التواصل", cols: ["date", "client", "type", "note"] }
+    contacts:  { sheet: "سجل التواصل", cols: ["date", "client", "type", "note"] },
+    attendance:{ sheet: "الحضور",  cols: ["date", "who", "start", "end", "hours"] }
   };
   var TABLES = Object.keys(SCHEMA);
   var STATUSES = ["اتكلمت", "مهتم", "دفع مقدم", "بينفذ", "اتسلم", "مدفوعش"];
@@ -28,6 +29,7 @@
   var POST_KINDS = ["تصميم", "فيديو", "ستوري", "إعلان"];
   var POST_STATUS = ["فكرة", "قيد التجهيز", "جاهز", "منشور"];
   var MONEY_KINDS = ["اشتراك", "إعلان", "أدوات", "مواصلات", "غير كده"];
+  var ASSIGNEES = ["المالك", "الموظف"];
 
   /**
    * نفس الصلاحيات اللي في Apps Script.
@@ -36,13 +38,13 @@
    */
   var PERMS = {
     owner: {
-      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai"],
+      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai", "attendance"],
       write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
       money: true
     },
     staff: {
-      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "pages", "ai"],
-      write: ["tasks", "posts", "replies", "ai", "contacts"],
+      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "pages", "ai", "attendance"],
+      write: ["tasks", "posts", "replies", "ai", "contacts", "attendance"],
       money: false
     }
   };
@@ -205,11 +207,11 @@
         { id: "c5", name: "حضانة براعم", activity: "حضانة", phone: "01000000005", status: "دفع مقدم", price: 500, paid: 250, lastContact: t, source: "فيسبوك", stage: "جديد" }
       ],
       tasks: [
-        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false, priority: "عاجل", doneAt: "" },
-        { id: "t2", title: "ابعت عرض السعر لمكتبة الهدى", client: "مكتبة الهدى", due: addDays(t, -1), done: false, priority: "عاجل", doneAt: "" },
-        { id: "t3", title: "اتابع باقي فلوس كافيه البستان", client: "كافيه البستان", due: t, done: false, priority: "متوسط", doneAt: "" },
-        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true, priority: "عادي", doneAt: addDays(t, -2) },
-        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false, priority: "عادي", doneAt: "" }
+        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false, priority: "عاجل", doneAt: "", assignee: "الموظف" },
+        { id: "t2", title: "ابعت عرض السعر لمكتبة الهدى", client: "مكتبة الهدى", due: addDays(t, -1), done: false, priority: "عاجل", doneAt: "", assignee: "المالك" },
+        { id: "t3", title: "اتابع باقي فلوس كافيه البستان", client: "كافيه البستان", due: t, done: false, priority: "متوسط", doneAt: "", assignee: "المالك" },
+        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true, priority: "عادي", doneAt: addDays(t, -2), assignee: "الموظف" },
+        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false, priority: "عادي", doneAt: "", assignee: "الموظف" }
       ],
       posts: [
         { id: "p1", client: "مركز النور الطبي", title: "عروض الشتا", date: addDays(t, -2), published: true, reach: 1200, eng: 85, replies: 6, kind: "تصميم", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)" },
@@ -234,6 +236,11 @@
         { id: "m4", date: addDays(t, -20), dir: "داخل", amount: 450, reason: "تصميم بروشور", client: "مكتبة الهدى", kind: "" },
         { id: "m5", date: addDays(t, -3), dir: "خارج", amount: 80, reason: "إعلان ممول", client: "", kind: "إعلان" },
         { id: "m6", date: addDays(t, -8), dir: "خارج", amount: 40, reason: "مواصلات مشوار عميل", client: "", kind: "مواصلات" }
+      ],
+      attendance: [
+        { id: "h1", date: addDays(t, -2), who: "موظف", start: "10:00", end: "15:30", hours: 5.5 },
+        { id: "h2", date: addDays(t, -1), who: "موظف", start: "11:15", end: "16:00", hours: 4.75 },
+        { id: "h3", date: addDays(t, -4), who: "موظف", start: "09:30", end: "14:00", hours: 4.5 }
       ],
       contacts: [
         { id: "k1", date: addDays(t, -1), client: "أ. سامي (سنتر تعليمي)", type: "واتساب", note: "بعتله المحتوى ووافق على الاتجاه" },
@@ -363,7 +370,7 @@
   /* ---------- الراوتر ---------- */
   var FAB_LABEL = {
     follow: "", home: "إضافة", clients: "عميل", tasks: "مهمة", posts: "منشور",
-    replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: ""
+    replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: "", attendance: ""
   };
   function go(screen) {
     if (!can("tab", screen)) { screen = "home"; }
@@ -393,7 +400,7 @@
   /* ---------- تصدير للنطاق ---------- */
   window.MASAR = {
     CFG: CFG, CUR: CUR, SCHEMA: SCHEMA, TABLES: TABLES, STATUSES: STATUSES, S: S,
-    STAGES: STAGES, SOURCES: SOURCES, PRIORITIES: PRIORITIES, POST_KINDS: POST_KINDS, POST_STATUS: POST_STATUS, MONEY_KINDS: MONEY_KINDS,
+    STAGES: STAGES, SOURCES: SOURCES, PRIORITIES: PRIORITIES, POST_KINDS: POST_KINDS, POST_STATUS: POST_STATUS, MONEY_KINDS: MONEY_KINDS, ASSIGNEES: ASSIGNEES,
     $: $, $$: $$, esc: esc, num: num, money: money, pad: pad, toISO: toISO, todayISO: todayISO,
     fromISO: fromISO, addDays: addDays, daysBetween: daysBetween, fmtDate: fmtDate, fmtDateShort: fmtDateShort,
     relDays: relDays, arNum: arNum, isTrue: isTrue, uid: uid, toast: toast, arr: arr, sortBy: sortBy,

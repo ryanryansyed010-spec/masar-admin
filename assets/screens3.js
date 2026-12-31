@@ -105,6 +105,7 @@
     }
 
     $("#followBody").innerHTML = html;
+    renderPunch();
   }
 
   /* ---------- سجل دفعة ---------- */
@@ -251,9 +252,118 @@
     $("#stX").addEventListener("click", UI.closeSheet);
   }
 
+  /* ---------- الحضور ---------- */
+  function nowHM() {
+    var d = new Date();
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+  function hoursBetween(a, b) {
+    var pa = String(a || "").split(":"), pb = String(b || "").split(":");
+    if (pa.length < 2 || pb.length < 2) { return 0; }
+    var mins = (Number(pb[0]) * 60 + Number(pb[1])) - (Number(pa[0]) * 60 + Number(pa[1]));
+    return mins > 0 ? Math.round((mins / 60) * 100) / 100 : 0;
+  }
+  function myAttendance() {
+    var role = M.S.role || "owner";
+    var rows = M.arr("attendance").slice();
+    if (role !== "owner") { rows = rows.filter(function (r) { return String(r.who || "") === "موظف"; }); }
+    return M.sortBy(rows, "date", "desc");
+  }
+  function todayOpen() {
+    var t = M.todayISO();
+    var out = null;
+    myAttendance().forEach(function (r) {
+      if (String(r.date) === t && !String(r.end || "")) { out = r; }
+    });
+    return out;
+  }
+  function todayRows() {
+    return myAttendance().filter(function (r) { return String(r.date) === M.todayISO(); });
+  }
+
+  function renderPunch() {
+    var box = $("#punchBox");
+    if (!box) { return; }
+    if (!M.can("write", "attendance")) { box.innerHTML = ""; box.hidden = true; return; }
+    box.hidden = false;
+    var open = todayOpen();
+    var rows = todayRows();
+    var done = rows.filter(function (r) { return String(r.end || ""); });
+    var total = done.reduce(function (n, r) { return n + Number(r.hours || 0); }, 0);
+    box.innerHTML = '<div class="block" style="margin-bottom:12px">' +
+      '<div class="block-h"><h2>حضوري النهاردة</h2>' +
+      '<span class="chip ' + (open ? "warn" : (done.length ? "ok" : "")) + '">' +
+      (open ? "شغال من " + esc(open.start) : (done.length ? "خلصت · " + esc(M.arNum(total)) + " ساعة" : "لسه مبدأتش")) + "</span></div>" +
+      '<div class="block-b"><div class="row" style="cursor:default;border-bottom:0;gap:8px">' +
+      '<button class="btn btn-primary btn-sm" type="button" id="punchIn"' + (open ? " disabled" : "") + '>بدأت الشغل</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="punchOut"' + (open ? "" : " disabled") + '>خلصت</button>' +
+      "</div></div></div>";
+    var inBtn = $("#punchIn"), outBtn = $("#punchOut");
+    if (inBtn) { inBtn.addEventListener("click", punchIn); }
+    if (outBtn) { outBtn.addEventListener("click", punchOut); }
+  }
+
+  function punchIn() {
+    var open = todayOpen();
+    if (open) { M.toast("انت مسجل بداية النهاردة"); return; }
+    var data = { date: M.todayISO(), who: "موظف", start: nowHM(), end: "", hours: 0 };
+    M.saveRow("attendance", "", data).then(function (res) {
+      (S.rows.attendance = S.rows.attendance || []).unshift({
+        id: (res && res.id) || M.uid(), date: data.date, who: data.who, start: data.start, end: "", hours: 0
+      });
+      M.persist();
+      M.toast("اتسجلت بداية " + data.start);
+      renderPunch();
+      if (window.renderScreen) { window.renderScreen(S.screen); }
+    }).catch(function () { M.toast("مش راضي يسجل دلوقتي."); });
+  }
+
+  function punchOut() {
+    var open = todayOpen();
+    if (!open) { M.toast("مفيش بداية مسجلة النهاردة"); return; }
+    var end = nowHM();
+    var hrs = hoursBetween(open.start, end);
+    M.saveRow("attendance", open.id, { end: end, hours: hrs }).then(function () {
+      open.end = end;
+      open.hours = hrs;
+      M.persist();
+      M.toast("اتسجلت نهاية " + end + " · " + M.arNum(hrs) + " ساعة");
+      renderPunch();
+      if (window.renderScreen) { window.renderScreen(S.screen); }
+    }).catch(function () { M.toast("مش راضي يسجل دلوقتي."); });
+  }
+
+  function renderAttendance() {
+    var rows = myAttendance();
+    var month = M.thisMonth();
+    var byWho = {};
+    rows.forEach(function (r) {
+      if (M.monthKey(r.date) !== month) { return; }
+      var k = String(r.who || "موظف");
+      byWho[k] = (byWho[k] || 0) + Number(r.hours || 0);
+    });
+    var keys = Object.keys(byWho);
+    var html = '<div class="stats" style="margin-bottom:12px">' +
+      (keys.length
+        ? keys.map(function (k) {
+            return '<div class="stat"><b>' + esc(M.arNum(Math.round(byWho[k] * 10) / 10)) + " ساعة</b><span>" + esc(k) + " · الشهر ده</span></div>";
+          }).join("")
+        : '<div class="stat"><b>٠</b><span>مفيش ساعات الشهر ده</span></div>') +
+      "</div>";
+    html += rows.length
+      ? '<div class="block"><div class="block-b"><table class="tbl"><thead><tr><th>التاريخ</th><th>الموظف</th><th>بداية</th><th>نهاية</th><th>ساعات</th></tr></thead><tbody>' +
+        rows.slice(0, 60).map(function (r) {
+          return "<tr><td>" + esc(M.fmtDateShort(r.date)) + "</td><td>" + esc(r.who || "") + "</td><td>" +
+            esc(r.start || "") + "</td><td>" + esc(r.end || "—") + "</td><td><b>" +
+            esc(r.end ? M.arNum(Number(r.hours || 0)) : "—") + "</b></td></tr>";
+        }).join("") + "</tbody></table></div></div>"
+      : '<div class="empty"><b>مفيش حضور مسجل</b>الموظف بيدوس «بدأت الشغل» و«خلصت» من شاشته.</div>';
+    $("#attBody").innerHTML = html;
+  }
+
   window.MASAR_UI3 = {
     renderFollow: renderFollow, paymentSheet: paymentSheet, clientTask: clientTask,
     contactLog: contactLog, contactSheet: contactSheet, statement: statement,
-    staleClients: staleClients, hotTasks: hotTasks
+    staleClients: staleClients, hotTasks: hotTasks, renderAttendance: renderAttendance, renderPunch: renderPunch
   };
 })();
