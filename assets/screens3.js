@@ -340,7 +340,7 @@
     rows.forEach(function (r) {
       if (M.monthKey(r.date) !== month) { return; }
       var k = String(r.who || "موظف");
-      byWho[k] = (byWho[k] || 0) + Number(r.hours || 0);
+      byWho[k] = (byWho[k] || 0) + (Number(r.hours || 0) || hoursBetween(r.start, r.end));
     });
     var keys = Object.keys(byWho);
     var html = '<div class="stats" style="margin-bottom:12px">' +
@@ -355,7 +355,7 @@
         rows.slice(0, 60).map(function (r) {
           return "<tr><td>" + esc(M.fmtDateShort(r.date)) + "</td><td>" + esc(r.who || "") + "</td><td>" +
             esc(r.start || "") + "</td><td>" + esc(r.end || "—") + "</td><td><b>" +
-            esc(r.end ? M.arNum(Number(r.hours || 0)) : "—") + "</b></td></tr>";
+            esc(r.end ? M.arNum(Number(r.hours || 0) || hoursBetween(r.start, r.end)) : "—") + "</b></td></tr>";
         }).join("") + "</tbody></table></div></div>"
       : '<div class="empty"><b>مفيش حضور مسجل</b>الموظف بيدوس «بدأت الشغل» و«خلصت» من شاشته.</div>';
     $("#attBody").innerHTML = html;
