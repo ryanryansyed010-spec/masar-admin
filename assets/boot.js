@@ -172,6 +172,8 @@
 
   function wire() {
     $("#fab").addEventListener("click", fabAction);
+    var sb = $("#settingsBtn");
+    if (sb) { sb.addEventListener("click", function () { settingsSheet(false); }); }
     $("#refreshBtn").addEventListener("click", function () {
       M.loadAll().then(function () {
         renderScreen(S.screen);
@@ -263,6 +265,7 @@
     }
     if (!location.hash) { location.hash = "#follow"; }
     M.routeFromHash();
+    maybeAskWhatsapp();
   }
 
   function startDemo(role) {
@@ -321,6 +324,36 @@
         $(d.err).textContent = "دخلت، بس البيانات مش راضية تنزل. جرّب تحديث.";
       });
     });
+  }
+
+  /* ---------- إعدادات: رقم الواتساب بيتحفظ على الجهاز ---------- */
+  var WA_ASKED_KEY = "masar_admin_wa_asked";
+
+  function settingsSheet(firstTime) {
+    try { localStorage.setItem(WA_ASKED_KEY, "1"); } catch (e) {}
+    UI.openSheet({
+      title: firstTime ? "إعداد أول مرة" : "الإعدادات",
+      note: firstTime
+        ? "اكتب رقم واتساب بتاعك عشان زرار الواتساب في شاشة العملاء يشتغل. الرقم بيتحفظ على الجهاز ده بس، ومش بيتكتب في كود الصفحة ولا بيتنشر."
+        : "رقم واتساب بيتحفظ على الجهاز ده بس، ومش بيتكتب في كود الصفحة ولا بيتنشر. سيبه فاضي واحفظ لو عايز تمسحه.",
+      okLabel: "حفظ",
+      fields: [
+        { k: "whatsapp", label: "رقم واتساب بتاعك", type: "tel", ph: "01xxxxxxxxx",
+          hint: "بالكود الدولي من غير + أو 00. مثال: 201012345678" }
+      ],
+      values: { whatsapp: M.waNumber() },
+      onSave: function (d) {
+        var n = M.setWaNumber(d.whatsapp);
+        UI.closeSheet();
+        M.toast(n ? "الرقم اتحفظ على الجهاز" : "الرقم اتمسح من الجهاز");
+      }
+    });
+  }
+
+  function maybeAskWhatsapp() {
+    try {
+      if (!M.waNumber() && !localStorage.getItem(WA_ASKED_KEY)) { settingsSheet(true); }
+    } catch (e) {}
   }
 
   function init() {

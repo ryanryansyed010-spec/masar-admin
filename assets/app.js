@@ -194,6 +194,41 @@
     return arr("money").filter(function (m) { return monthKey(m.date) === ym; });
   }
 
+  /* ---------- رقم واتساب صاحب المشروع: بيتحفظ على الجهاز، مش في الكود ---------- */
+  var WA_KEY = "masar_admin_whatsapp";
+  function waDigits(v) {
+    var s = String(v == null ? "" : v).replace(/[^\d]/g, "");
+    if (s.indexOf("00") === 0) { s = s.slice(2); }
+    return s;
+  }
+  function waNumber() {
+    var saved = "";
+    try { saved = localStorage.getItem(WA_KEY) || ""; } catch (e) {}
+    return waDigits(saved) || waDigits(CFG.whatsapp);
+  }
+  function setWaNumber(v) {
+    var n = waDigits(v);
+    try {
+      if (n) { localStorage.setItem(WA_KEY, n); } else { localStorage.removeItem(WA_KEY); }
+    } catch (e) {}
+    return n;
+  }
+  /**
+   * أرقام مصر المحلية (01xxxxxxxxx) لازم تتحول للصيغة الدولية 20xxxxxxxxxx
+   * عشان رابط wa.me يفتح مع الواتساب صح. أي رقم دولي بيتساب زي ما هو.
+   */
+  function waIntl(phone) {
+    var d = waDigits(phone);
+    if (d.length === 11 && d.indexOf("01") === 0) { return "20" + d.slice(1); }
+    if (d.length === 10 && d.indexOf("1") === 0) { return "20" + d; }
+    return d;
+  }
+  function waLink(phone, text) {
+    var n = waIntl(phone);
+    if (!n) { return ""; }
+    return "https://wa.me/" + n + (text ? "?text=" + encodeURIComponent(text) : "");
+  }
+
   /* ---------- البيانات التجريبية ---------- */
   var LS_KEY = "masar_admin_demo_v2";
   function demoData() {
@@ -410,6 +445,7 @@
     apiOn: apiOn, apiLogin: apiLogin, loadAll: loadAll, saveRow: saveRow, deleteRow: deleteRow,
     persist: function () { if (S.demo) { demoSave(); } },
     PERMS: PERMS, can: can, perms: perms,
+    waNumber: waNumber, setWaNumber: setWaNumber, waLink: waLink, waDigits: waDigits, waIntl: waIntl,
     demoReset: demoReset, go: go, routeFromHash: routeFromHash
   };
 })();

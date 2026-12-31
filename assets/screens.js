@@ -169,6 +169,21 @@
     });
   }
 
+  /* ---------- واتساب: للعميل لو له رقم، وإلا لصاحب المشروع ---------- */
+  function waToClient(c) {
+    var clientPhone = M.waDigits(c.phone);
+    var target = clientPhone || M.waNumber();
+    var txt = clientPhone
+      ? "أهلًا " + String(c.name || "") + "،"
+      : "متابعة عميل: " + String(c.name || "");
+    var url = M.waLink(target, txt);
+    if (!url) {
+      M.toast("مفيش رقم للعميل. اكتب رقمه في بياناته، أو حدّد رقمك من الإعدادات ⚙");
+      return;
+    }
+    window.open(url, "_blank", "noopener");
+  }
+
   /* ---------- الشاشة الرئيسية ---------- */
   function renderHome() {
     var pend = M.pendingReplies();
@@ -304,6 +319,7 @@
         { label: "سجل دفعة", fn: function () { window.MASAR_UI3.paymentSheet(c); } },
         { label: "مهمة للعميل", fn: function () { window.MASAR_UI3.clientTask(c); } },
         { label: "سجل التواصل", fn: function () { window.MASAR_UI3.contactLog(c); } },
+        { label: "واتساب", fn: function () { waToClient(c); } },
         { label: M.can("money") ? "كشف حساب" : "", fn: function () { window.MASAR_UI3.statement(c); } }
       ].filter(function (a) { return a.label; }) : null),
       onSave: function (d) {

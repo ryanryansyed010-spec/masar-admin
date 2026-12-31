@@ -79,6 +79,7 @@ input,select,textarea{font-family:inherit}
   display:grid; place-items:center; cursor:pointer; font-size:17px;
 }
 .icon-btn:active{transform:scale(.94)}
+.hdr-actions{display:flex; gap:8px; flex:0 0 auto}
 
 /* ---------- تبويبات ---------- */
 .tabs{
