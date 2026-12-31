@@ -263,6 +263,10 @@
     var mins = (Number(pb[0]) * 60 + Number(pb[1])) - (Number(pa[0]) * 60 + Number(pa[1]));
     return mins > 0 ? Math.round((mins / 60) * 100) / 100 : 0;
   }
+  function hoursOf(r) {
+    var calc = (r && r.start && r.end) ? hoursBetween(r.start, r.end) : 0;
+    return calc > 0 ? calc : Number(r.hours || 0);
+  }
   function myAttendance() {
     var role = M.S.role || "owner";
     var rows = M.arr("attendance").slice();
@@ -289,11 +293,12 @@
     var open = todayOpen();
     var rows = todayRows();
     var done = rows.filter(function (r) { return String(r.end || ""); });
-    var total = done.reduce(function (n, r) { return n + Number(r.hours || 0); }, 0);
+    var total = done.reduce(function (n, r) { return n + hoursOf(r); }, 0);
     box.innerHTML = '<div class="block" style="margin-bottom:12px">' +
       '<div class="block-h"><h2>حضوري النهاردة</h2>' +
-      '<span class="chip ' + (open ? "warn" : (done.length ? "ok" : "")) + '">' +
-      (open ? "شغال من " + esc(open.start) : (done.length ? "خلصت · " + esc(M.arNum(total)) + " ساعة" : "لسه مبدأتش")) + "</span></div>" +
+      '<span class="chip ' + (open ? "warn" : (total > 0 ? "ok" : "")) + '">' +
+      (open ? "شغال من " + esc(open.start)
+        : (done.length ? (total > 0 ? "خلصت · " + esc(M.arNum(total)) + " ساعة" : "خلصت · أقل من ساعة") : "لسه مبدأتش")) + "</span></div>" +
       '<div class="block-b"><div class="row" style="cursor:default;border-bottom:0;gap:8px">' +
       '<button class="btn btn-primary btn-sm" type="button" id="punchIn"' + (open ? " disabled" : "") + '>بدأت الشغل</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" id="punchOut"' + (open ? "" : " disabled") + '>خلصت</button>' +
@@ -340,7 +345,7 @@
     rows.forEach(function (r) {
       if (M.monthKey(r.date) !== month) { return; }
       var k = String(r.who || "موظف");
-      byWho[k] = (byWho[k] || 0) + (Number(r.hours || 0) || hoursBetween(r.start, r.end));
+      byWho[k] = (byWho[k] || 0) + hoursOf(r);
     });
     var keys = Object.keys(byWho);
     var html = '<div class="stats" style="margin-bottom:12px">' +
@@ -355,7 +360,7 @@
         rows.slice(0, 60).map(function (r) {
           return "<tr><td>" + esc(M.fmtDateShort(r.date)) + "</td><td>" + esc(r.who || "") + "</td><td>" +
             esc(r.start || "") + "</td><td>" + esc(r.end || "—") + "</td><td><b>" +
-            esc(r.end ? M.arNum(Number(r.hours || 0) || hoursBetween(r.start, r.end)) : "—") + "</b></td></tr>";
+            esc(r.end ? M.arNum(hoursOf(r)) : "—") + "</b></td></tr>";
         }).join("") + "</tbody></table></div></div>"
       : '<div class="empty"><b>مفيش حضور مسجل</b>الموظف بيدوس «بدأت الشغل» و«خلصت» من شاشته.</div>';
     $("#attBody").innerHTML = html;
