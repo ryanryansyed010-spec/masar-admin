@@ -393,6 +393,7 @@
   /* ---------- تصدير للنطاق ---------- */
   window.MASAR = {
     CFG: CFG, CUR: CUR, SCHEMA: SCHEMA, TABLES: TABLES, STATUSES: STATUSES, S: S,
+    STAGES: STAGES, SOURCES: SOURCES, PRIORITIES: PRIORITIES, POST_KINDS: POST_KINDS, POST_STATUS: POST_STATUS, MONEY_KINDS: MONEY_KINDS,
     $: $, $$: $$, esc: esc, num: num, money: money, pad: pad, toISO: toISO, todayISO: todayISO,
     fromISO: fromISO, addDays: addDays, daysBetween: daysBetween, fmtDate: fmtDate, fmtDateShort: fmtDateShort,
     relDays: relDays, arNum: arNum, isTrue: isTrue, uid: uid, toast: toast, arr: arr, sortBy: sortBy,
