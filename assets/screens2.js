@@ -62,6 +62,10 @@
 
   function postCard(p) {
     var pub = M.isTrue(p.published);
+    var ready = !pub && String(p.status || "") === "جاهز";
+    var actions = ready
+      ? '<div class="post-actions"><button class="btn btn-primary btn-sm" type="button" data-copy-post="' + esc(p.id) + '">انسخ المنشور</button></div>'
+      : "";
     return '<div class="block" style="margin-bottom:9px"><div class="row" data-open="post" data-id="' + esc(p.id) + '" style="border-bottom:0">' +
       '<div class="row-main">' +
       '<div class="row-t">' + esc(p.title || "منشور") + "</div>" +
@@ -72,7 +76,7 @@
       '<div class="row-end"><span class="chip ' + (pub ? "ok" : "warn") + '">' + (pub ? "اتنشر" : "لسه") + "</span>" +
       (p.kind ? '<span class="chip">' + esc(p.kind) + "</span>" : "") +
       (p.status ? '<span class="chip">' + esc(p.status) + "</span>" : "") + "</div>" +
-      "</div></div>";
+      "</div>" + actions + "</div>";
   }
 
   function postSheet(p) {
@@ -86,7 +90,7 @@
       fields: [
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) },
         { k: "page", label: "الصفحة", type: "select", options: [""].concat(M.arr("pages").map(function (p) { return p.name; })) },
-        { k: "title", label: "المنشور", type: "text", required: true, ph: "عن إيه المنشور" },
+        { k: "title", label: "نص المنشور", type: "textarea", required: true, ph: "اكتب نص المنشور كامل" },
         { k: "kind", label: "النوع", type: "select", options: M.POST_KINDS },
         { k: "status", label: "الحالة", type: "select", options: M.POST_STATUS },
         { k: "assignee", label: "مكلّف بيه", type: "select", options: M.assignees() },
@@ -223,6 +227,17 @@
     ].map(function (x) {
       return '<div class="stat ' + x.c + '"><b>' + esc(x.v) + "</b><span>" + esc(x.l) + "</span></div>";
     }).join("");
+
+    var clientRows = M.sortBy(M.arr("clients").slice(), "name", "asc");
+    $("#clientBalances").innerHTML = clientRows.length
+      ? '<table class="tbl"><thead><tr><th>العميل</th><th>السعر</th><th>اتدفع</th><th>الباقي</th></tr></thead><tbody>' +
+        clientRows.map(function (c) {
+          var balance = M.balanceOf(c);
+          return '<tr><td>' + esc(c.name || "بدون اسم") + '</td><td>' + esc(money(c.price)) +
+            '</td><td>' + esc(money(c.paid)) + '</td><td><b class="' + (balance > 0 ? 'amount out' : 'amount in') + '">' +
+            esc(money(balance)) + '</b></td></tr>';
+        }).join("") + '</tbody></table>'
+      : '<div class="empty">مفيش عملاء مسجلين.</div>';
 
     var byKind = {};
     M.arr("money").forEach(function (m) {

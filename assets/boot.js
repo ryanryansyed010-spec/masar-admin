@@ -137,6 +137,18 @@
       UI2.markAnswered(el.getAttribute("data-answer"));
       return;
     }
+    if ((el = e.target.closest("[data-copy-post]"))) {
+      e.stopPropagation();
+      var post = findRow("posts", el.getAttribute("data-copy-post"));
+      if (!post || !String(post.title || "").trim()) {
+        M.toast("اكتب نص المنشور الأول");
+        return;
+      }
+      UI.copyText(String(post.title)).then(function (ok) {
+        M.toast(ok ? "اتنسخ المنشور" : "مش قدرنا ننسخ، جرّب تحدّد النص بنفسك");
+      });
+      return;
+    }
     if ((el = e.target.closest("[data-copy]"))) {
       e.stopPropagation();
       var t = findRow("templates", el.getAttribute("data-copy"));

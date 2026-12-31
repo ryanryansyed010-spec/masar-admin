@@ -304,6 +304,8 @@ input,select,textarea{font-family:inherit}
 .tpl-h b{font-size:13.5px; flex:1}
 .tpl-t{font-size:12.5px; color:var(--ink-2); line-height:1.85; white-space:pre-wrap}
 
+.post-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 12px 12px}
+
 /* ---------- توست ---------- */
 .toast{
   position:fixed; inset-block-end:calc(80px + env(safe-area-inset-bottom)); inset-inline:0;
