@@ -155,6 +155,8 @@ function handle_(e) {
         out = logout_(p.token);
       } else if (action === "aiStatus") {
         out = aiStatus_();
+      } else if (action === "aiKey") {
+        out = (g.role === "owner") ? aiSetKey_(String(p.key || "")) : { ok: false, error: "forbidden" };
       } else if (action === "aiRun") {
         out = aiRun_(g, String(p.kind || "reply"), String(p.target || ""), String(p.note || ""));
       } else if (action === "staffList") {
@@ -634,6 +636,17 @@ function geminiModel_() {
   return String(PropertiesService.getScriptProperties().getProperty(P_MODEL) || "").trim();
 }
 
+/** المالك بس هو اللي بيحط المفتاح أو يغيّره. بيتحفظ في Script Properties. */
+function aiSetKey_(key) {
+  var k = String(key || "").trim();
+  if (k.length < 20) { return { ok: false, error: "short" }; }
+  if (!/^[A-Za-z0-9._\-]+$/.test(k)) { return { ok: false, error: "chars" }; }
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty(P_GEMINI, k);
+  if (!String(props.getProperty(P_MODEL) || "").trim()) { props.setProperty(P_MODEL, "gemini-3.5-flash-lite"); }
+  return { ok: true, ready: true, model: geminiModel_() };
+}
+
 function aiStatus_() {
   return {
     ok: true,
@@ -741,7 +754,7 @@ function callGemini_(prompt, key) {
   var list = [];
   var chosen = geminiModel_();
   if (chosen) { list.push(chosen); }
-  ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"].forEach(function (m) {
+  ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"].forEach(function (m) {
     if (list.indexOf(m) === -1) { list.push(m); }
   });
 
@@ -782,6 +795,9 @@ function callGemini_(prompt, key) {
         var msg = "المفتاح مش راضي يشتغل";
         try { var err = JSON.parse(body).error; if (err && err.message) { msg = err.message; } } catch (e3) {}
         return { ok: false, error: "key", message: msg };
+      } else if (code === 503) {
+        // الموديل مشغول — نجرّب اللي بعده فورًا بدل ما نعلّق
+        lastErr = "busy:" + model;
       } else if (code === 429) {
         return { ok: false, error: "limit", message: "الحد اليومي بتاع المفتاح خلص. جرّب بعد شوية." };
       } else {

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta name="description" content="لوحة إدارة مسار: عملاء، مهام، منشورات، ردود، فلوس.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c0552b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20270101b">
+<link rel="stylesheet" href="assets/styles.css?v=20270101c">
 </head>
 <body>
 
@@ -209,6 +209,13 @@
       <h1 class="h1">الذكاء</h1>
       <p class="sub">المساعد بيقرا بياناتك (عميل، مهام، ردود، منشورات) ويكتب: رد جاهز للعميل، منشور، أو متابعة. الكتابة بتحصل في Apps Script عن طريق Gemini.</p>
       <div id="aiStatus"></div>
+      <div class="card" style="padding:14px" id="aiKeyCard">
+        <div class="block-h" style="gap:8px"><h2 style="font-size:13px">مفتاح Gemini</h2></div>
+        <p class="tiny" style="margin-bottom:8px">بيتحفظ في Script Properties جوّه Apps Script — مش في الشيت ولا في الصفحة. حطّه هنا أول مرة، أو لما تعمل مفتاح جديد من Google AI Studio.</p>
+        <input class="search" id="aiKeyInput" type="password" placeholder="الصق المفتاح هنا" autocomplete="off" style="margin-bottom:9px">
+        <button class="btn btn-primary btn-block" type="button" id="aiKeySave">احفظ المفتاح</button>
+        <div id="aiKeyMsg" class="tiny" style="margin-top:8px"></div>
+      </div>
       <div class="card" style="padding:14px">
         <div class="ai-actions">
           <button class="btn btn-primary" type="button" data-ai="reply">رد جاهز لعميل</button>
@@ -260,12 +267,12 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="assets/config.js?v=20270101b"></script>
-<script src="assets/app.js?v=20270101b"></script>
-<script src="assets/screens.js?v=20270101b"></script>
-<script src="assets/screens2.js?v=20270101b"></script>
-<script src="assets/screens3.js?v=20270101b"></script>
-<script src="assets/team.js?v=20270101b"></script>
-<script src="assets/boot.js?v=20270101b"></script>
+<script src="assets/config.js?v=20270101c"></script>
+<script src="assets/app.js?v=20270101c"></script>
+<script src="assets/screens.js?v=20270101c"></script>
+<script src="assets/screens2.js?v=20270101c"></script>
+<script src="assets/screens3.js?v=20270101c"></script>
+<script src="assets/team.js?v=20270101c"></script>
+<script src="assets/boot.js?v=20270101c"></script>
 </body>
 </html>

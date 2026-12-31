@@ -438,8 +438,45 @@
     return M.sortBy(M.arr("ai"), "date", "desc");
   }
 
+  function wireAiKey() {
+    var card = $("#aiKeyCard");
+    if (!card) { return; }
+    if ((M.S.role || "owner") !== "owner") { card.hidden = true; return; }
+    var btn = $("#aiKeySave"), inp = $("#aiKeyInput"), msg = $("#aiKeyMsg");
+    if (!btn || btn.__wired) { return; }
+    btn.__wired = true;
+    function say(t, ok) {
+      if (!msg) { return; }
+      msg.textContent = t;
+      msg.style.color = ok ? "#14603f" : "var(--bad)";
+    }
+    btn.addEventListener("click", function () {
+      var v = String((inp && inp.value) || "").trim();
+      if (v.length < 20) { say("المفتاح قصير — الصقه كامل من Google AI Studio.", false); return; }
+      if (!M.apiOn()) { say("اللوحة مش مربوطة بـ Apps Script.", false); return; }
+      say("بنسجّل المفتاح…", true);
+      M.apiCall("aiKey", { key: v }).then(function (res) {
+        if (res && res.ok) {
+          if (inp) { inp.value = ""; }
+          aiReady = true; aiStatusCard();
+          say("تم. المفتاح اتحفظ والذكاء شغال.", true);
+          M.toast("المفتاح اتحفظ ✓");
+        } else if (res && res.error === "forbidden") {
+          say("الباب ده للمالك بس.", false);
+        } else if (res && res.error === "short") {
+          say("المفتاح قصير — الصقه كامل.", false);
+        } else if (res && res.error === "auth") {
+          say("الجلسة خلصت — اعمل دخول تاني.", false);
+        } else {
+          say("مش عارف أحفظ المفتاح دلوقتي.", false);
+        }
+      }, function () { say("مش قادرين نوصل للسكربت دلوقتي.", false); });
+    });
+  }
+
   function renderAi() {
     aiStatusCard();
+    wireAiKey();
     var rows = aiHistory();
     $("#aiList").innerHTML = rows.length
       ? rows.map(function (r) {
