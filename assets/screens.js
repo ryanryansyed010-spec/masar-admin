@@ -53,18 +53,18 @@
     if (opt.note) { html += '<p class="tiny" style="margin:-6px 0 12px">' + esc(opt.note) + "</p>"; }
     html += '<form id="sheetForm" autocomplete="off">';
     html += opt.fields.map(function (f) { return fieldHTML(f, values[f.k]); }).join("");
+    if (opt.actions && opt.actions.length && !opt.readOnly) {
+      html += '<div class="sheet-actions" style="flex-wrap:wrap;gap:7px;margin-top:4px">';
+      opt.actions.forEach(function (a, i) {
+        html += '<button class="btn btn-ghost btn-sm" type="button" data-act="' + i + '" style="flex:1 1 44%">' + esc(a.label) + "</button>";
+      });
+      html += "</div>";
+    }
     if (opt.readOnly) {
       html += '<div class="sheet-actions"><button class="btn btn-ghost btn-block" type="button" id="sheetCancel">قفل</button></div></form>';
     } else {
       html += '<div class="sheet-actions"><button class="btn btn-primary" type="submit" id="sheetOk">' + esc(opt.okLabel || "حفظ") +
         '</button><button class="btn btn-ghost" type="button" id="sheetCancel">إلغاء</button></div></form>';
-    }
-    if (opt.actions && opt.actions.length && !opt.readOnly) {
-      html += '<div class="sheet-actions" style="flex-wrap:wrap;gap:7px;margin-top:10px">';
-      opt.actions.forEach(function (a, i) {
-        html += '<button class="btn btn-ghost btn-sm" type="button" data-act="' + i + '" style="flex:1 1 44%">' + esc(a.label) + "</button>";
-      });
-      html += "</div>";
     }
     if (opt.onDelete && !opt.readOnly) {
       html += '<div class="danger-line"><span class="tiny">مش محتاجه؟</span><button type="button" id="sheetDel">امسح</button></div>';
