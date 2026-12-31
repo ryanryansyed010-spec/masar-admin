@@ -458,7 +458,7 @@
         }).join("")
       : '<div class="empty"><b>مفيش طلبات لسه</b>اختار نوع الطلب من فوق.</div>';
 
-    $$("[data-ai]").forEach(function (b) {
+    M.$$("[data-ai]").forEach(function (b) {
       if (b.__wired) { return; }
       b.__wired = true;
       b.addEventListener("click", function () {
@@ -466,7 +466,7 @@
         openAiSheet(b.getAttribute("data-ai"));
       });
     });
-    $$("[data-copyai]").forEach(function (b) {
+    M.$$("[data-copyai]").forEach(function (b) {
       if (b.__wired) { return; }
       b.__wired = true;
       b.addEventListener("click", function () {
