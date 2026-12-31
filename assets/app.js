@@ -84,7 +84,7 @@
     return isFinite(n) ? n : 0;
   }
   function money(v) {
-    return Math.round(num(v)).toLocaleString("ar-EG") + " " + CUR;
+    return Math.round(num(v)).toLocaleString("ar-EG-u-nu-latn") + " " + CUR;
   }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function toISO(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -107,14 +107,14 @@
   function fmtDate(iso) {
     var d = fromISO(iso);
     if (!d) { return ""; }
-    return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
+    return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" });
   }
   function fmtDateShort(iso) {
     var d = fromISO(iso);
     if (!d) { return ""; }
-    return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
+    return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" });
   }
-  function arNum(n) { return Number(n).toLocaleString("ar-EG"); }
+  function arNum(n) { return Number(n).toLocaleString("ar-EG-u-nu-latn"); }
   function relDays(iso) {
     var n = daysBetween(iso, todayISO());
     if (n === null) { return ""; }

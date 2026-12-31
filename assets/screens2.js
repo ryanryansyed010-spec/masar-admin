@@ -25,7 +25,7 @@
     var p = calMonthParts();
     var first = new Date(p.y, p.m - 1, 1);
     var last = new Date(p.y, p.m, 0);
-    var title = first.toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+    var title = first.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" });
     $("#calTitle").textContent = title;
 
     if (!S.calSel || String(S.calSel).slice(0, 7) !== p.key) {
@@ -66,8 +66,8 @@
       '<div class="row-main">' +
       '<div class="row-t">' + esc(p.title || "منشور") + "</div>" +
       '<div class="row-s">' + esc(p.client || "بدون عميل") + " · " + esc(M.fmtDateShort(p.date)) + "</div>" +
-      '<div class="row-s" style="margin-top:3px">وصول ' + esc(num(p.reach).toLocaleString("ar-EG")) +
-      " · تفاعل " + esc(num(p.eng).toLocaleString("ar-EG")) + " · ردود " + esc(num(p.replies).toLocaleString("ar-EG")) + "</div>" +
+      '<div class="row-s" style="margin-top:3px">وصول ' + esc(num(p.reach).toLocaleString("ar-EG-u-nu-latn")) +
+      " · تفاعل " + esc(num(p.eng).toLocaleString("ar-EG-u-nu-latn")) + " · ردود " + esc(num(p.replies).toLocaleString("ar-EG-u-nu-latn")) + "</div>" +
       "</div>" +
       '<div class="row-end"><span class="chip ' + (pub ? "ok" : "warn") + '">' + (pub ? "اتنشر" : "لسه") + "</span>" +
       (p.kind ? '<span class="chip">' + esc(p.kind) + "</span>" : "") +
@@ -246,7 +246,7 @@
     var keys = Object.keys(groups).sort().reverse();
     $("#moneyList").innerHTML = keys.map(function (k) {
       var d = M.fromISO(k + "-01");
-      var head = d ? d.toLocaleDateString("ar-EG", { month: "long", year: "numeric" }) : k;
+      var head = d ? d.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" }) : k;
       var list = groups[k];
       var tin = M.moneyIn(list), tout = M.moneyOut(list);
       return '<div class="block" style="margin-bottom:10px">' +
@@ -315,7 +315,7 @@
       d.setMonth(d.getMonth() - i);
       var key = M.toISO(d).slice(0, 7);
       var mr = M.monthRows(key);
-      months.push({ key: key, label: d.toLocaleDateString("ar-EG", { month: "long" }), in: M.moneyIn(mr), out: M.moneyOut(mr) });
+      months.push({ key: key, label: d.toLocaleDateString("ar-EG-u-nu-latn", { month: "long" }), in: M.moneyIn(mr), out: M.moneyOut(mr) });
     }
     var maxIn = Math.max.apply(null, months.map(function (x) { return x.in; }).concat([1]));
 
