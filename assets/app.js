@@ -373,7 +373,6 @@
   function loadAll() {
     if (S.demo) {
       S.rows = demoLoad();
-      S.staff = Array.isArray(S.rows.staff) ? S.rows.staff : [];
       // لو البيانات المحفوظة على الجهاز أقدم من جدول جديد، نكمّل الجدول من العيّنة
       var seed = null;
       TABLES.forEach(function (k) {
@@ -382,6 +381,11 @@
           S.rows[k] = seed[k] || [];
         }
       });
+      if (!Array.isArray(S.rows.staff) || !S.rows.staff.length) {
+        if (!seed) { seed = demoData(); }
+        S.rows.staff = seed.staff || [];
+      }
+      S.staff = S.rows.staff;
       demoSave();
       return Promise.resolve(true);
     }
