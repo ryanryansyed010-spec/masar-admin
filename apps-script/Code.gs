@@ -22,23 +22,23 @@
 var TABLES = {
   clients: {
     name: "عملاء",
-    keys: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact"],
-    heads: ["الاسم", "النشاط", "الرقم", "الحالة", "السعر", "المدفوع", "الباقي", "آخر تواصل"],
+    keys: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"],
+    heads: ["الاسم", "النشاط", "الرقم", "الحالة", "السعر", "المدفوع", "الباقي", "آخر تواصل", "المصدر", "التصنيف"],
     nums: ["price", "paid", "balance"],
     dates: ["lastContact"]
   },
   tasks: {
     name: "مهام",
-    keys: ["title", "client", "due", "done"],
-    heads: ["المهمة", "العميل", "تستحق امتى", "تم"],
+    keys: ["title", "client", "due", "done", "priority", "doneAt"],
+    heads: ["المهمة", "العميل", "تستحق امتى", "تم", "الأولوية", "اتقفلت امتى"],
     nums: [],
-    dates: ["due"],
+    dates: ["due", "doneAt"],
     bools: ["done"]
   },
   posts: {
     name: "منشورات",
-    keys: ["client", "title", "date", "published", "reach", "eng", "replies"],
-    heads: ["العميل", "المنشور", "التاريخ", "اتنشر", "وصول", "تفاعل", "ردود"],
+    keys: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page"],
+    heads: ["العميل", "المنشور", "التاريخ", "اتنشر", "وصول", "تفاعل", "ردود", "النوع", "الحالة", "الرابط", "الصفحة"],
     nums: ["reach", "eng", "replies"],
     dates: ["date"],
     bools: ["published"]
@@ -60,8 +60,8 @@ var TABLES = {
   },
   money: {
     name: "فلوس",
-    keys: ["date", "dir", "amount", "reason", "client"],
-    heads: ["التاريخ", "داخل/خارج", "المبلغ", "السبب", "العميل"],
+    keys: ["date", "dir", "amount", "reason", "client", "kind"],
+    heads: ["التاريخ", "داخل/خارج", "المبلغ", "السبب", "العميل", "النوع"],
     nums: ["amount"],
     dates: ["date"]
   },
@@ -77,6 +77,13 @@ var TABLES = {
     name: "الذكاء",
     keys: ["date", "ask", "by", "status", "reply"],
     heads: ["التاريخ", "الطلب", "مين طلبه", "الحالة", "الرد"],
+    nums: [],
+    dates: ["date"]
+  },
+  contacts: {
+    name: "سجل التواصل",
+    keys: ["date", "client", "type", "note"],
+    heads: ["التاريخ", "العميل", "النوع", "الملاحظة"],
     nums: [],
     dates: ["date"]
   }
@@ -98,13 +105,13 @@ var LOCK_MINUTES = 15;
  */
 var PERM = {
   owner: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
-    write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
-    del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"]
+    read: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
+    write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
+    del: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"]
   },
   staff: {
-    read: ["clients", "tasks", "posts", "replies", "templates", "pages", "ai"],
-    write: ["tasks", "posts", "replies", "ai"],
+    read: ["clients", "tasks", "posts", "replies", "templates", "pages", "ai", "contacts"],
+    write: ["tasks", "posts", "replies", "ai", "contacts"],
     del: ["tasks", "posts", "replies"]
   }
 };
@@ -351,7 +358,7 @@ function iso_(d) {
 function setup() {
   var ss = ss_();
   Object.keys(TABLES).forEach(function (key) { createSheet_(ss, key); });
-  return "تم تجهيز ٨ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
+  return "تم تجهيز ٩ تبويبات: " + Object.keys(TABLES).map(function (k) { return TABLES[k].name; }).join(" · ");
 }
 
 function createSheet_(ss, key) {
@@ -384,7 +391,7 @@ function createSheet_(ss, key) {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu("مسار")
-    .addItem("تجهيز الشيت (٨ تبويبات)", "setup")
+    .addItem("تجهيز الشيت (٩ تبويبات)", "setup")
     .addItem("تغيير باسورد المالك", "promptPassword")
     .addItem("تحديد باسورد الموظف", "promptStaffPassword")
     .addToUi();

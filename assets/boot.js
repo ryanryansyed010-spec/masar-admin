@@ -4,7 +4,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var M = window.MASAR, UI = window.MASAR_UI, UI2 = window.MASAR_UI2;
+  var M = window.MASAR, UI = window.MASAR_UI, UI2 = window.MASAR_UI2, UI3 = window.MASAR_UI3;
   var CFG = M.CFG, S = M.S, $ = M.$, $$ = M.$$, esc = M.esc;
 
   var TOK_KEY = "masar_admin_token";
@@ -59,6 +59,7 @@
     else if (screen === "reports") { UI2.renderReports(); }
     else if (screen === "pages") { UI2.renderPages(); }
     else if (screen === "ai") { UI2.renderAi(); }
+    else if (screen === "follow") { UI3.renderFollow(); }
     renderBadges();
   }
   window.renderScreen = renderScreen;
@@ -259,7 +260,7 @@
       });
       $("#demoFlag").appendChild(b);
     }
-    if (!location.hash) { location.hash = "#home"; }
+    if (!location.hash) { location.hash = "#follow"; }
     M.routeFromHash();
   }
 

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta name="description" content="لوحة إدارة مسار: عملاء، مهام، منشورات، ردود، فلوس.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c0552b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261231p">
+<link rel="stylesheet" href="assets/styles.css?v=20261231q">
 </head>
 <body>
 
@@ -66,6 +66,7 @@
       <button class="icon-btn" id="refreshBtn" type="button" aria-label="تحديث" title="تحديث">↻</button>
     </div>
     <nav class="tabs" id="tabs">
+      <a href="#follow" data-tab="follow">المتابعة</a>
       <a href="#home" data-tab="home">النهاردة</a>
       <a href="#clients" data-tab="clients">عملاء<span class="n" id="tabClientsN" hidden>0</span></a>
       <a href="#tasks" data-tab="tasks">مهام<span class="n" id="tabTasksN" hidden>0</span></a>
@@ -80,6 +81,13 @@
 
   <main class="wrap">
     <div class="demo-flag" id="demoFlag" hidden><span class="dot"></span>بيانات تجريبية — أسماء وأرقام وهمية للعرض، ومحفوظة على الجهاز ده بس.</div>
+
+    <!-- ===== مركز المتابعة ===== -->
+    <section class="screen" data-screen="follow" hidden>
+      <h1 class="h1">مركز المتابعة</h1>
+      <p class="sub">٣ حاجات محتاجة عينك: عملاء عدّى عليهم ٣ أيام، مهام عاجلة أو متأخرة، وفلوس مستحقة.</p>
+      <div id="followBody"></div>
+    </section>
 
     <!-- ===== النهاردة ===== -->
     <section class="screen" data-screen="home" hidden>
@@ -179,6 +187,8 @@
       <h1 class="h1">الفلوس</h1>
       <p class="sub">داخل وخارج، والإجماليات، والمستحق على العملاء.</p>
       <div class="stats" id="moneyStats"></div>
+      <h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">المصروف حسب النوع</h3>
+      <div class="card" id="moneyKinds"></div>
       <h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">الحركة</h3>
       <div id="moneyList"></div>
     </section>
@@ -221,10 +231,11 @@
   <div class="toast" id="toast" hidden></div>
 </div>
 
-<script src="assets/config.js?v=20261231p"></script>
-<script src="assets/app.js?v=20261231p"></script>
-<script src="assets/screens.js?v=20261231p"></script>
-<script src="assets/screens2.js?v=20261231p"></script>
-<script src="assets/boot.js?v=20261231p"></script>
+<script src="assets/config.js?v=20261231q"></script>
+<script src="assets/app.js?v=20261231q"></script>
+<script src="assets/screens.js?v=20261231q"></script>
+<script src="assets/screens2.js?v=20261231q"></script>
+<script src="assets/screens3.js?v=20261231q"></script>
+<script src="assets/boot.js?v=20261231q"></script>
 </body>
 </html>

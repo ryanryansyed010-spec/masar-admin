@@ -59,6 +59,13 @@
       html += '<div class="sheet-actions"><button class="btn btn-primary" type="submit" id="sheetOk">' + esc(opt.okLabel || "حفظ") +
         '</button><button class="btn btn-ghost" type="button" id="sheetCancel">إلغاء</button></div></form>';
     }
+    if (opt.actions && opt.actions.length && !opt.readOnly) {
+      html += '<div class="sheet-actions" style="flex-wrap:wrap;gap:7px;margin-top:10px">';
+      opt.actions.forEach(function (a, i) {
+        html += '<button class="btn btn-ghost btn-sm" type="button" data-act="' + i + '" style="flex:1 1 44%">' + esc(a.label) + "</button>";
+      });
+      html += "</div>";
+    }
     if (opt.onDelete && !opt.readOnly) {
       html += '<div class="danger-line"><span class="tiny">مش محتاجه؟</span><button type="button" id="sheetDel">امسح</button></div>';
     }
@@ -72,6 +79,14 @@
     $("#sheet").addEventListener("click", function (e) {
       if (e.target && e.target.id === "sheet") { closeSheet(); }
     });
+    if (opt.actions && opt.actions.length && !opt.readOnly) {
+      $$("[data-act]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var a = opt.actions[Number(btn.getAttribute("data-act"))];
+          if (a && a.fn) { a.fn(); }
+        });
+      });
+    }
     if (opt.onDelete && !opt.readOnly) {
       $("#sheetDel").addEventListener("click", function () {
         if (confirm("متأكد تمسحه؟")) { opt.onDelete(); }
@@ -238,9 +253,8 @@
       var bal = M.balanceOf(c);
       var st = payState(c);
       var statusCls = bal > 0 ? "bad" : (String(c.status) === "اتسلم" ? "ok" : "accent");
-      var first = showMoney
-        ? esc(c.activity || "")
-        : (esc(c.status || "") + (c.activity ? " · " + esc(c.activity) : ""));
+      var stage = String(c.stage || "");
+      var first = (stage ? esc(stage) + " · " : "") + esc(c.activity || "") + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + "</span>" : "");
       var end = showMoney
         ? '<span class="chip ' + statusCls + '">' + esc(c.status || "بدون حالة") + "</span>" +
           (bal > 0 ? '<span class="amount out">' + esc(money2(bal)) + "</span>" : '<span class="chip ok">مسدد</span>')
@@ -249,7 +263,7 @@
         '<div class="row" data-open="client" data-id="' + esc(c.id) + '" style="border-bottom:0">' +
         '<div class="row-main">' +
         '<div class="row-t">' + esc(c.name) + "</div>" +
-        '<div class="row-s">' + first + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + "</span>" : "") + "</div>" +
+        '<div class="row-s">' + first + "</div>" +
         '<div class="row-s' + (stale ? " red" : "") + '" style="margin-top:4px">آخر تواصل: ' +
         esc(c.lastContact ? M.fmtDateShort(c.lastContact) + " (" + M.relDays(c.lastContact) + ")" : "مش مسجل") + "</div>" +
         "</div>" +
@@ -269,12 +283,16 @@
         { k: "name", label: "الاسم", type: "text" },
         { k: "activity", label: "النشاط", type: "text" },
         { k: "phone", label: "الرقم", type: "tel" },
+        { k: "stage", label: "التصنيف", type: "select", options: M.STAGES },
+        { k: "source", label: "المصدر", type: "select", options: M.SOURCES },
         { k: "status", label: "الحالة", type: "select", options: M.STATUSES },
         { k: "lastContact", label: "آخر تواصل", type: "date", hint: "لو عدّى ٣ أيام بيبقى أحمر في القايمة." }
       ] : [
         { k: "name", label: "الاسم", type: "text", required: true, ph: "اسم العميل أو النشاط" },
         { k: "activity", label: "النشاط", type: "text", ph: "مكتبة، عيادة، كافيه…" },
         { k: "phone", label: "الرقم", type: "tel", ph: "01xxxxxxxxx" },
+        { k: "stage", label: "التصنيف", type: "select", options: M.STAGES },
+        { k: "source", label: "المصدر", type: "select", options: M.SOURCES },
         { k: "status", label: "الحالة", type: "select", options: M.STATUSES },
         { k: "price", label: "السعر", type: "number", ph: "0" },
         { k: "paid", label: "المدفوع", type: "number", ph: "0" },
@@ -282,6 +300,12 @@
       ],
       values: c,
       note: ro ? "عرض بس: تعديل بيانات العملاء للمالك." : "الباقي بيتحسب لوحده: السعر ناقص المدفوع.",
+      actions: isNew ? null : (window.MASAR_UI3 ? [
+        { label: "سجل دفعة", fn: function () { window.MASAR_UI3.paymentSheet(c); } },
+        { label: "مهمة للعميل", fn: function () { window.MASAR_UI3.clientTask(c); } },
+        { label: "سجل التواصل", fn: function () { window.MASAR_UI3.contactLog(c); } },
+        { label: M.can("money") ? "كشف حساب" : "", fn: function () { window.MASAR_UI3.statement(c); } }
+      ].filter(function (a) { return a.label; }) : null),
       onSave: function (d) {
         d.balance = Math.max(0, num(d.price) - num(d.paid));
         addOrUpdate("clients", isNew ? "" : c.id, d, isNew ? "العميل اتضاف" : "اتحفظ");
@@ -302,11 +326,15 @@
   function taskRow(t) {
     var done = M.isTrue(t.done);
     var late = !done && t.due && t.due < M.todayISO();
+    var pr = String(t.priority || "عادي");
+    var prCls = pr === "عاجل" ? "bad" : (pr === "متوسط" ? "warn" : "");
     return '<div class="row' + (done ? " task-done" : "") + '" data-open="task" data-id="' + esc(t.id) + '">' +
       '<span class="check' + (done ? " on" : "") + '" data-toggle-task="' + esc(t.id) + '">✓</span>' +
       '<div class="row-main"><div class="row-t">' + esc(t.title) + "</div>" +
       '<div class="row-s' + (late ? " red" : "") + '">' + esc(t.client || "بدون عميل") +
-      (t.due ? " · " + esc(M.relDays(t.due)) : "") + "</div></div></div>";
+      (t.due ? " · " + esc(late ? "متأخرة " + M.relDays(t.due) : M.relDays(t.due)) : "") +
+      (done && t.doneAt ? " · اتقفلت " + esc(M.relDays(t.doneAt)) : "") + "</div></div>" +
+      '<div class="row-end"><span class="chip ' + prCls + '">' + esc(pr) + "</span></div></div>";
   }
 
   function renderTasks() {
@@ -355,11 +383,15 @@
       fields: [
         { k: "title", label: "المهمة", type: "text", required: true, ph: "اكتب المهمة بجملة قصيرة" },
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) },
-        { k: "due", label: "تستحق امتى", type: "date" },
+        { k: "priority", label: "الأولوية", type: "select", options: M.PRIORITIES },
+        { k: "due", label: "تاريخ التسليم", type: "date" },
         { k: "done", label: "خلصت؟", type: "check", checkLabel: "أيوه خلصت" }
       ],
       values: t,
-      onSave: function (d) { addOrUpdate("tasks", isNew ? "" : t.id, d, isNew ? "المهمة اتضافت" : "اتحفظ"); },
+      onSave: function (d) {
+        d.doneAt = d.done ? (t.doneAt || M.todayISO()) : "";
+        addOrUpdate("tasks", isNew ? "" : t.id, d, isNew ? "المهمة اتضافت" : "اتحفظ");
+      },
       onDelete: isNew ? null : function () {
         M.deleteRow("tasks", t.id).then(function () {
           S.rows.tasks = M.arr("tasks").filter(function (x) { return String(x.id) !== String(t.id); });
@@ -377,8 +409,9 @@
     M.arr("tasks").forEach(function (x) { if (String(x.id) === String(id)) { t = x; } });
     if (!t) { return; }
     var next = !M.isTrue(t.done);
-    M.saveRow("tasks", id, { done: next }).then(function () {
+    M.saveRow("tasks", id, { done: next, doneAt: next ? M.todayISO() : "" }).then(function () {
       t.done = next;
+      t.doneAt = next ? M.todayISO() : "";
       M.persist();
       renderScreen(S.screen);
       renderBadges();

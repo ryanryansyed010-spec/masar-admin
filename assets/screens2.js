@@ -69,7 +69,9 @@
       '<div class="row-s" style="margin-top:3px">وصول ' + esc(num(p.reach).toLocaleString("ar-EG")) +
       " · تفاعل " + esc(num(p.eng).toLocaleString("ar-EG")) + " · ردود " + esc(num(p.replies).toLocaleString("ar-EG")) + "</div>" +
       "</div>" +
-      '<div class="row-end"><span class="chip ' + (pub ? "ok" : "warn") + '">' + (pub ? "اتنشر" : "لسه") + "</span></div>" +
+      '<div class="row-end"><span class="chip ' + (pub ? "ok" : "warn") + '">' + (pub ? "اتنشر" : "لسه") + "</span>" +
+      (p.kind ? '<span class="chip">' + esc(p.kind) + "</span>" : "") +
+      (p.status ? '<span class="chip">' + esc(p.status) + "</span>" : "") + "</div>" +
       "</div></div>";
   }
 
@@ -83,8 +85,12 @@
       note: "أرقام الوصول والتفاعل والردود بتكتبها إنت من صفحة فيسبوك. مفيش سحب تلقائي.",
       fields: [
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) },
+        { k: "page", label: "الصفحة", type: "select", options: [""].concat(M.arr("pages").map(function (p) { return p.name; })) },
         { k: "title", label: "المنشور", type: "text", required: true, ph: "عن إيه المنشور" },
+        { k: "kind", label: "النوع", type: "select", options: M.POST_KINDS },
+        { k: "status", label: "الحالة", type: "select", options: M.POST_STATUS },
         { k: "date", label: "التاريخ", type: "date" },
+        { k: "link", label: "رابط المنشور", type: "text", ph: "بعد النشر" },
         { k: "published", label: "اتنشر؟", type: "check", checkLabel: "أيوه اتنشر" },
         { k: "reach", label: "وصول", type: "number", ph: "0" },
         { k: "eng", label: "تفاعل", type: "number", ph: "0" },
@@ -93,6 +99,7 @@
       values: p,
       onSave: function (d) {
         d.published = !!d.published;
+        if (d.published && String(d.status || "") !== "منشور") { d.status = "منشور"; }
         UI.addOrUpdate("posts", isNew ? "" : p.id, d, isNew ? "المنشور اتضاف" : "اتحفظ");
       },
       onDelete: isNew ? null : function () {
@@ -215,6 +222,20 @@
       return '<div class="stat ' + x.c + '"><b>' + esc(x.v) + "</b><span>" + esc(x.l) + "</span></div>";
     }).join("");
 
+    var byKind = {};
+    M.arr("money").forEach(function (m) {
+      if (String(m.dir) !== "خارج") { return; }
+      var k = String(m.kind || "غير كده");
+      byKind[k] = (byKind[k] || 0) + num(m.amount);
+    });
+    var kindKeys = Object.keys(byKind).sort(function (a, b) { return byKind[b] - byKind[a]; });
+    $("#moneyKinds").innerHTML = kindKeys.length
+      ? '<table class="tbl"><thead><tr><th>نوع المصروف</th><th>الإجمالي</th></tr></thead><tbody>' +
+        kindKeys.map(function (k) {
+          return "<tr><td>" + esc(k) + "</td><td><b>" + esc(money(byKind[k])) + "</b></td></tr>";
+        }).join("") + "</tbody></table>"
+      : '<p class="empty">مفيش مصاريف مسجلة.</p>';
+
     var all = M.sortBy(M.arr("money"), "date", "desc");
     if (!all.length) {
       $("#moneyList").innerHTML = '<div class="empty"><b>مفيش حركة فلوس</b>دوس «＋ حركة» وتسجّل أول دخل أو خارج.</div>';
@@ -251,6 +272,7 @@
         { k: "date", label: "التاريخ", type: "date" },
         { k: "dir", label: "داخل/خارج", type: "select", options: ["داخل", "خارج"] },
         { k: "amount", label: "المبلغ", type: "number", required: true, ph: "0" },
+        { k: "kind", label: "نوع المصروف", type: "select", options: [""].concat(M.MONEY_KINDS), hint: "للمصروف بس. الدخل سيبه فاضي." },
         { k: "reason", label: "السبب", type: "text", ph: "مقدم، دفعة، اشتراك…" },
         { k: "client", label: "العميل", type: "select", options: [""].concat(names) }
       ],

@@ -10,17 +10,24 @@
 
   /* ---------- سكيما الشيت: نفس ترتيب الأعمدة بالظبط ---------- */
   var SCHEMA = {
-    clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact"] },
-    tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done"] },
-    posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies"] },
+    clients:   { sheet: "عملاء",   cols: ["name", "activity", "phone", "status", "price", "paid", "balance", "lastContact", "source", "stage"] },
+    tasks:     { sheet: "مهام",    cols: ["title", "client", "due", "done", "priority", "doneAt"] },
+    posts:     { sheet: "منشورات", cols: ["client", "title", "date", "published", "reach", "eng", "replies", "kind", "status", "link", "page"] },
     replies:   { sheet: "ردود",    cols: ["client", "platform", "text", "date", "answered"] },
     templates: { sheet: "قوالب",   cols: ["name", "text"] },
-    money:     { sheet: "فلوس",    cols: ["date", "dir", "amount", "reason", "client"] },
+    money:     { sheet: "فلوس",    cols: ["date", "dir", "amount", "reason", "client", "kind"] },
     pages:     { sheet: "صفحات",   cols: ["name", "url", "platform", "active"] },
-    ai:        { sheet: "الذكاء",  cols: ["date", "ask", "by", "status", "reply"] }
+    ai:        { sheet: "الذكاء",  cols: ["date", "ask", "by", "status", "reply"] },
+    contacts:  { sheet: "سجل التواصل", cols: ["date", "client", "type", "note"] }
   };
   var TABLES = Object.keys(SCHEMA);
   var STATUSES = ["اتكلمت", "مهتم", "دفع مقدم", "بينفذ", "اتسلم", "مدفوعش"];
+  var STAGES = ["جديد", "مهتم", "متعاقد", "متوقف"];
+  var SOURCES = ["فيسبوك", "واتساب", "توصية", "مشي", "غير معروف"];
+  var PRIORITIES = ["عاجل", "متوسط", "عادي"];
+  var POST_KINDS = ["تصميم", "فيديو", "ستوري", "إعلان"];
+  var POST_STATUS = ["فكرة", "قيد التجهيز", "جاهز", "منشور"];
+  var MONEY_KINDS = ["اشتراك", "إعلان", "أدوات", "مواصلات", "غير كده"];
 
   /**
    * نفس الصلاحيات اللي في Apps Script.
@@ -29,13 +36,13 @@
    */
   var PERMS = {
     owner: {
-      tabs: ["home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai"],
-      write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai"],
+      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "money", "reports", "pages", "ai"],
+      write: ["clients", "tasks", "posts", "replies", "templates", "money", "pages", "ai", "contacts"],
       money: true
     },
     staff: {
-      tabs: ["home", "clients", "tasks", "posts", "replies", "pages", "ai"],
-      write: ["tasks", "posts", "replies", "ai"],
+      tabs: ["follow", "home", "clients", "tasks", "posts", "replies", "pages", "ai"],
+      write: ["tasks", "posts", "replies", "ai", "contacts"],
       money: false
     }
   };
@@ -191,23 +198,23 @@
     var t = todayISO();
     return {
       clients: [
-        { id: "c1", name: "أ. سامي (سنتر تعليمي)", activity: "دروس خصوصية", phone: "01000000001", status: "بينفذ", price: 600, paid: 300, lastContact: addDays(t, -1) },
-        { id: "c2", name: "مكتبة الهدى", activity: "مكتبة وقرطاسية", phone: "01000000002", status: "مهتم", price: 450, paid: 0, lastContact: addDays(t, -6) },
-        { id: "c3", name: "مركز النور الطبي", activity: "عيادة", phone: "01000000003", status: "اتسلم", price: 900, paid: 900, lastContact: addDays(t, -2) },
-        { id: "c4", name: "كافيه البستان", activity: "كافيه", phone: "01000000004", status: "مدفوعش", price: 750, paid: 200, lastContact: addDays(t, -4) },
-        { id: "c5", name: "حضانة براعم", activity: "حضانة", phone: "01000000005", status: "دفع مقدم", price: 500, paid: 250, lastContact: t }
+        { id: "c1", name: "أ. سامي (سنتر تعليمي)", activity: "دروس خصوصية", phone: "01000000001", status: "بينفذ", price: 600, paid: 300, lastContact: addDays(t, -1), source: "توصية", stage: "متعاقد" },
+        { id: "c2", name: "مكتبة الهدى", activity: "مكتبة وقرطاسية", phone: "01000000002", status: "مهتم", price: 450, paid: 0, lastContact: addDays(t, -6), source: "فيسبوك", stage: "مهتم" },
+        { id: "c3", name: "مركز النور الطبي", activity: "عيادة", phone: "01000000003", status: "اتسلم", price: 900, paid: 900, lastContact: addDays(t, -2), source: "واتساب", stage: "متعاقد" },
+        { id: "c4", name: "كافيه البستان", activity: "كافيه", phone: "01000000004", status: "مدفوعش", price: 750, paid: 200, lastContact: addDays(t, -4), source: "مشي", stage: "متوقف" },
+        { id: "c5", name: "حضانة براعم", activity: "حضانة", phone: "01000000005", status: "دفع مقدم", price: 500, paid: 250, lastContact: t, source: "فيسبوك", stage: "جديد" }
       ],
       tasks: [
-        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false },
-        { id: "t2", title: "ابعت عرض السعر لمكتبة الهدى", client: "مكتبة الهدى", due: addDays(t, -1), done: false },
-        { id: "t3", title: "اتابع باقي فلوس كافيه البستان", client: "كافيه البستان", due: t, done: false },
-        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true },
-        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false }
+        { id: "t1", title: "اكتب ٣ منشورات لمركز النور", client: "مركز النور الطبي", due: t, done: false, priority: "عاجل", doneAt: "" },
+        { id: "t2", title: "ابعت عرض السعر لمكتبة الهدى", client: "مكتبة الهدى", due: addDays(t, -1), done: false, priority: "عاجل", doneAt: "" },
+        { id: "t3", title: "اتابع باقي فلوس كافيه البستان", client: "كافيه البستان", due: t, done: false, priority: "متوسط", doneAt: "" },
+        { id: "t4", title: "صمم غلاف كتالوج العيادة", client: "مركز النور الطبي", due: addDays(t, -2), done: true, priority: "عادي", doneAt: addDays(t, -2) },
+        { id: "t5", title: "جهّز نماذج للسنتر التعليمي", client: "أ. سامي (سنتر تعليمي)", due: addDays(t, 2), done: false, priority: "عادي", doneAt: "" }
       ],
       posts: [
-        { id: "p1", client: "مركز النور الطبي", title: "عروض الشتا", date: addDays(t, -2), published: true, reach: 1200, eng: 85, replies: 6 },
-        { id: "p2", client: "كافيه البستان", title: "المنيو الجديد", date: t, published: false, reach: 0, eng: 0, replies: 0 },
-        { id: "p3", client: "مكتبة الهدى", title: "خصم الأدوات المدرسية", date: addDays(t, -6), published: true, reach: 2400, eng: 140, replies: 11 }
+        { id: "p1", client: "مركز النور الطبي", title: "عروض الشتا", date: addDays(t, -2), published: true, reach: 1200, eng: 85, replies: 6, kind: "تصميم", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)" },
+        { id: "p2", client: "كافيه البستان", title: "المنيو الجديد", date: t, published: false, reach: 0, eng: 0, replies: 0, kind: "فيديو", status: "قيد التجهيز", link: "", page: "إنستجرام مسار (تجريبي)" },
+        { id: "p3", client: "مكتبة الهدى", title: "خصم الأدوات المدرسية", date: addDays(t, -6), published: true, reach: 2400, eng: 140, replies: 11, kind: "إعلان", status: "منشور", link: "https://www.facebook.com/", page: "صفحة مسار (تجريبي)" }
       ],
       replies: [
         { id: "r1", client: "مكتبة الهدى", platform: "فيسبوك", text: "السعر ده شامل التصميم؟", date: addDays(t, -1), answered: false },
@@ -221,10 +228,18 @@
         { id: "q4", name: "طلب بيانات", text: "عشان أبدأ محتاج منك: الاسم على الصفحة، اللوجو لو موجود، والأرقام اللي تحب تظهر." }
       ],
       money: [
-        { id: "m1", date: addDays(t, -2), dir: "داخل", amount: 300, reason: "مقدم ٣ منشورات", client: "أ. سامي (سنتر تعليمي)" },
-        { id: "m2", date: addDays(t, -5), dir: "داخل", amount: 900, reason: "دفعة كاملة كتالوج", client: "مركز النور الطبي" },
-        { id: "m3", date: addDays(t, -4), dir: "خارج", amount: 120, reason: "اشتراك كانفا", client: "" },
-        { id: "m4", date: addDays(t, -20), dir: "داخل", amount: 450, reason: "تصميم بروشور", client: "مكتبة الهدى" }
+        { id: "m1", date: addDays(t, -2), dir: "داخل", amount: 300, reason: "مقدم ٣ منشورات", client: "أ. سامي (سنتر تعليمي)", kind: "" },
+        { id: "m2", date: addDays(t, -5), dir: "داخل", amount: 900, reason: "دفعة كاملة كتالوج", client: "مركز النور الطبي", kind: "" },
+        { id: "m3", date: addDays(t, -4), dir: "خارج", amount: 120, reason: "اشتراك كانفا", client: "", kind: "اشتراك" },
+        { id: "m4", date: addDays(t, -20), dir: "داخل", amount: 450, reason: "تصميم بروشور", client: "مكتبة الهدى", kind: "" },
+        { id: "m5", date: addDays(t, -3), dir: "خارج", amount: 80, reason: "إعلان ممول", client: "", kind: "إعلان" },
+        { id: "m6", date: addDays(t, -8), dir: "خارج", amount: 40, reason: "مواصلات مشوار عميل", client: "", kind: "مواصلات" }
+      ],
+      contacts: [
+        { id: "k1", date: addDays(t, -1), client: "أ. سامي (سنتر تعليمي)", type: "واتساب", note: "بعتله المحتوى ووافق على الاتجاه" },
+        { id: "k2", date: addDays(t, -2), client: "مركز النور الطبي", type: "زيارة", note: "اتفقنا على الكتالوج والتسليم الأسبوع الجاي" },
+        { id: "k3", date: addDays(t, -4), client: "كافيه البستان", type: "مكالمة", note: "طلب تعديل السعر، قلتله أرد عليه" },
+        { id: "k4", date: addDays(t, -6), client: "مكتبة الهدى", type: "رسالة", note: "بعتله عرض السعر" }
       ],
       pages: [
         { id: "g1", name: "صفحة مسار (تجريبي)", url: "https://www.facebook.com/", platform: "فيسبوك", active: true },
@@ -347,7 +362,7 @@
 
   /* ---------- الراوتر ---------- */
   var FAB_LABEL = {
-    home: "إضافة", clients: "عميل", tasks: "مهمة", posts: "منشور",
+    follow: "", home: "إضافة", clients: "عميل", tasks: "مهمة", posts: "منشور",
     replies: "رد", money: "حركة", reports: "", pages: "صفحة", ai: ""
   };
   function go(screen) {
@@ -370,7 +385,7 @@
     window.scrollTo(0, 0);
   }
   function routeFromHash() {
-    var h = (location.hash || "#home").replace("#", "");
+    var h = (location.hash || "#follow").replace("#", "");
     if (!FAB_LABEL.hasOwnProperty(h)) { h = "home"; }
     go(h);
   }
